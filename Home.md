@@ -27,7 +27,7 @@ Debounce rapid state changes, throttle expensive computations, manage asynchrono
 
 ### 🌐 Browser & DOM
 Interact with the user's browser securely and natively. Access the clipboard, track online status, request microphone/camera access, observe element intersections, and download files.
-- `useClipboard`, `useOnlineStatus`, `useCamera`, `useIntersectionObserver`, etc.
+- `useClipboard`, `useOnlineStatus`, `useCamera`, `useIntersectionObserver`, `useURL`, `useFullscreen`, etc.
 
 ### 💾 State Management
 Sync state across browser tabs, persist data to localStorage, manage complex booleans/counters, and deeply clone objects while preserving stable references.

@@ -10,44 +10,46 @@ Select a category below to view detailed code examples and parameters for each h
 
 ### ⏱️ [Async & Timing](Async-and-Timing)
 Hooks for managing timeouts, intervals, debouncing, throttling, and asynchronous API calls safely without stale closures.
-* `useAsync`
-* `useAsyncDebounce`
-* `useDebounce`
-* `useThrottle`
-* `useInterval`
-* `useTimeout`
-* `useTimezone`
+* [`useAsync`](useAsync)
+* [`useAsyncDebounce`](useAsyncDebounce)
+* [`useDebounce`](useDebounce)
+* [`useThrottle`](useThrottle)
+* [`useInterval`](useInterval)
+* [`useTimeout`](useTimeout)
+* [`useTimezone`](useTimezone)
 
 ### 🌐 [Browser & DOM](Browser-and-DOM)
 Hooks for securely interacting with the user's browser, hardware, and the DOM.
-* `useClipboard`
-* `useOnlineStatus`
-* `useDownload`
-* `useNotifications`
-* `useCamera`
-* `useMicrophone`
-* `useLocation`
-* `useIdle`
-* `useClickOutside`
-* `useElementSize`
-* `useIntersectionObserver`
-* `useResizeObserver`
-* `useWidth`
+* [`useClipboard`](useClipboard)
+* [`useOnlineStatus`](useOnlineStatus)
+* [`useDownload`](useDownload)
+* [`useNotifications`](useNotifications)
+* [`useCamera`](useCamera)
+* [`useMicrophone`](useMicrophone)
+* [`useLocation`](useLocation)
+* [`useIdle`](useIdle)
+* [`useClickOutside`](useClickOutside)
+* [`useElementSize`](useElementSize)
+* [`useIntersectionObserver`](useIntersectionObserver)
+* [`useResizeObserver`](useResizeObserver)
+* [`useWidth`](useWidth)
+* [`useURL`](useURL)
+* [`useFullscreen`](useFullscreen)
 
 ### 💾 [State Management](State-Management)
 Hooks for syncing state globally across components, tabs, or local storage. Also includes powerful state primitives.
-* `useSharedState`
-* `useLocalStorage`
-* `useSessionStorage`
-* `useDeepClone`
-* `useDeepMemo`
-* `useBoolean`
-* `useCounter`
-* `usePrevious`
-* `useToggle`
+* [`useSharedState`](useSharedState)
+* [`useLocalStorage`](useLocalStorage)
+* [`useSessionStorage`](useSessionStorage)
+* [`useDeepClone`](useDeepClone)
+* [`useDeepMemo`](useDeepMemo)
+* [`useBoolean`](useBoolean)
+* [`useCounter`](useCounter)
+* [`usePrevious`](usePrevious)
+* [`useToggle`](useToggle)
 
 ### 🐛 [Debugging & Utilities](Debugging-and-Utilities)
 Advanced hooks and standalone utilities for profiling renders and deeply comparing/cloning data.
-* `useRenderReason` (Diagnose Wasted Renders)
-* `deepClone` (Standalone Utility)
-* `deepEqual` (Standalone Utility)
+* [`useRenderReason`](useRenderReason) (Diagnose Wasted Renders)
+* [`deepClone`](deepClone) (Standalone Utility)
+* [`deepEqual`](deepEqual) (Standalone Utility)
