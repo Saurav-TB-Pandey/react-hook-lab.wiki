@@ -7,10 +7,48 @@
 ## Hooks API
 
 - **[API Reference Overview](API-Reference)**
+
 - **[⏱️ Async & Timing](Async-and-Timing)**
+  - [`useAsync`](useAsync)
+  - [`useAsyncDebounce`](useAsyncDebounce)
+  - [`useDebounce`](useDebounce)
+  - [`useThrottle`](useThrottle)
+  - [`useInterval`](useInterval)
+  - [`useTimeout`](useTimeout)
+  - [`useTimezone`](useTimezone)
+
 - **[🌐 Browser & DOM](Browser-and-DOM)**
+  - [`useClipboard`](useClipboard)
+  - [`useOnlineStatus`](useOnlineStatus)
+  - [`useDownload`](useDownload)
+  - [`useNotifications`](useNotifications)
+  - [`useCamera`](useCamera)
+  - [`useMicrophone`](useMicrophone)
+  - [`useLocation`](useLocation)
+  - [`useIdle`](useIdle)
+  - [`useClickOutside`](useClickOutside)
+  - [`useElementSize`](useElementSize)
+  - [`useIntersectionObserver`](useIntersectionObserver)
+  - [`useResizeObserver`](useResizeObserver)
+  - [`useWidth`](useWidth)
+  - [`useURL`](useURL)
+  - [`useFullscreen`](useFullscreen)
+
 - **[💾 State Management](State-Management)**
+  - [`useSharedState`](useSharedState)
+  - [`useLocalStorage`](useLocalStorage)
+  - [`useSessionStorage`](useSessionStorage)
+  - [`useDeepClone`](useDeepClone)
+  - [`useDeepMemo`](useDeepMemo)
+  - [`useBoolean`](useBoolean)
+  - [`useCounter`](useCounter)
+  - [`usePrevious`](usePrevious)
+  - [`useToggle`](useToggle)
+
 - **[🐛 Debugging & Utilities](Debugging-and-Utilities)**
+  - [`useRenderReason`](useRenderReason)
+  - [`deepClone`](deepClone)
+  - [`deepEqual`](deepEqual)
 
 ## Links
 
