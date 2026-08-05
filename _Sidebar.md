@@ -33,9 +33,9 @@
   - [`useWidth`](useWidth)
   - [`useURL`](useURL)
   - [`useFullscreen`](useFullscreen)
-
 - **[💾 State Management](State-Management)**
   - [`useSharedState`](useSharedState)
+  - [`useIndexedDB`](useIndexedDB)
   - [`useLocalStorage`](useLocalStorage)
   - [`useSessionStorage`](useSessionStorage)
   - [`useDeepClone`](useDeepClone)
