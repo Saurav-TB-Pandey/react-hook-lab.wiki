@@ -1,33 +1,95 @@
 # `useInterval`
 
-A declarative `setInterval` hook that safely handles cleanup and avoids React's notorious closure staleness issues.
+A declarative `setInterval` hook that safely handles cleanup and React's closure staleness issues. It guarantees that the callback always has access to the most recent state and props without needing to reset the interval timer.
 
-## Signature
+## Usage Examples
 
-```typescript
-function useInterval(callback: () => void, delay: number | null): void;
-```
-
-## Core Working
-
-1. **Callback Ref Pattern:** Using `setInterval` inside a standard `useEffect` often captures stale state closures. To fix this, `useInterval` uses a `useRef` (`savedCallback`) to always store the *latest* render's callback function.
-2. **Execution:** It runs a `useEffect` depending only on the `delay`. Inside, it starts the `setInterval` which invokes `savedCallback.current()`. This guarantees the interval always executes the most recent logic with the most recent state, without having to restart the interval timer.
-3. **Pause/Play:** If `delay` is explicitly passed as `null`, the `useEffect` skips starting the interval, effectively pausing it. It automatically calls `clearInterval` on unmount.
-
-## Example Usage
+### Basic (Minimum Parameters)
+The simplest possible implementation, which starts the interval immediately on mount.
 
 ```tsx
-import { useState } from "react";
-import { useInterval } from "react-hook-lab";
+import { useState } from 'react';
+import { useInterval } from 'react-hook-lab';
 
-function Clock() {
-  const [time, setTime] = useState(0);
-  
-  // Pass 'null' as the delay to pause the interval!
+function BasicClock() {
+  const [seconds, setSeconds] = useState(0);
+
+  // Automatically starts on mount, and cleans up on unmount
   useInterval(() => {
-    setTime((t) => t + 1);
+    setSeconds(s => s + 1);
   }, 1000);
 
-  return <div>{time} seconds elapsed</div>;
+  return <div>Seconds elapsed: {seconds}</div>;
 }
 ```
+
+### Common (Standard Usage)
+Manually pausing and resuming a background polling process.
+
+```tsx
+import { useState } from 'react';
+import { useInterval } from 'react-hook-lab';
+
+function DataPoller() {
+  const [data, setData] = useState([]);
+  
+  const { stop, start, isRunning } = useInterval(() => {
+    fetch('/api/live-data').then(res => res.json()).then(setData);
+  }, 5000);
+
+  return (
+    <div>
+      <p>Poller is {isRunning() ? 'Active' : 'Paused'}</p>
+      <button onClick={start}>Resume Polling</button>
+      <button onClick={stop}>Pause Polling</button>
+      <ul>{data.map((d: any) => <li key={d.id}>{d.value}</li>)}</ul>
+    </div>
+  );
+}
+```
+
+### Advanced (All Parameters)
+An exhaustive example demonstrating resetting the timer and dynamically checking the status.
+
+```tsx
+import { useState } from 'react';
+import { useInterval } from 'react-hook-lab';
+
+function AdvancedStopwatch() {
+  const [ticks, setTicks] = useState(0);
+
+  const { start, stop, restart, isRunning } = useInterval(() => {
+    setTicks(t => t + 1);
+  }, 100); // 100ms interval
+
+  return (
+    <div>
+      <h2>Stopwatch: {(ticks / 10).toFixed(1)}s</h2>
+      <button onClick={start} disabled={isRunning()}>Start</button>
+      <button onClick={stop} disabled={!isRunning()}>Stop</button>
+      <button onClick={() => { stop(); setTicks(0); }}>Reset</button>
+      <button onClick={restart}>Restart from current time</button>
+    </div>
+  );
+}
+```
+
+## API Reference
+
+### Parameters
+
+- `callback` **(Required)**
+  - Type: `() => void`
+  - Description: The function to execute on each interval tick. This callback is internally wrapped in a ref, ensuring it never captures stale state and never requires inclusion in dependency arrays.
+- `delay` **(Required)**
+  - Type: `number`
+  - Description: The interval delay in milliseconds.
+
+### Return Object
+
+Returns `UseIntervalReturn`:
+
+- `start` (`() => void`): Function to manually start the interval.
+- `stop` (`() => void`): Function to manually cancel the running interval.
+- `restart` (`() => void`): Clears and restarts the interval timer back from 0.
+- `isRunning` (`() => boolean`): Returns `true` if the interval is currently active and ticking.

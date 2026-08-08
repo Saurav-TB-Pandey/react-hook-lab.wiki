@@ -1,33 +1,106 @@
 # `useThrottle`
 
-Throttle a state value so that it updates at most once every specified number of milliseconds.
+Throttles a state value so that it updates at most once every specified number of milliseconds. Useful for handling rapid events like scrolling, resizing, or continuous dragging.
 
-## Signature
+## Usage Examples
 
-```typescript
-function useThrottle<T>(value: T, delay: number): T;
-```
-
-## Core Working
-
-Unlike debouncing (which waits for a pause), throttling ensures a steady rate of updates.
-1. **Time Tracking:** It uses a `useRef` to store `lastExecuted`, representing the timestamp of the last time the value was updated.
-2. **Update Logic:** In a `useEffect` watching the incoming `value`, it checks `Date.now() - lastExecuted.current`.
-   - If the elapsed time is greater than or equal to `delay`, it immediately updates the internal state and records the new timestamp.
-   - If the elapsed time is less than `delay`, it sets a `setTimeout` for the remaining time. 
-3. **Cleanup:** The timeout is cleared on cleanup, ensuring only the most recent value within the throttle window is applied.
-
-## Example Usage
+### Basic (Minimum Parameters)
+The simplest possible implementation.
 
 ```tsx
-import { useState } from "react";
-import { useThrottle } from "react-hook-lab";
+import { useState, useEffect } from 'react';
+import { useThrottle } from 'react-hook-lab';
 
-function ScrollTracker() {
-  const [scroll, setScroll] = useState(0);
-  const throttledScroll = useThrottle(scroll, 200);
-  
-  // throttledScroll will update maximally once every 200ms regardless of how fast you scroll
-  return <div>Throttled Scroll Y: {throttledScroll}</div>;
+function BasicThrottle() {
+  const [scrollY, setScrollY] = useState(0);
+  const throttledScroll = useThrottle(scrollY);
+
+  useEffect(() => {
+    const handleScroll = () => setScrollY(window.scrollY);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  return <div>Throttled Scroll Position (max every 300ms): {throttledScroll}px</div>;
 }
 ```
+
+### Common (Standard Usage)
+Customizing the delay for a continuous input slider.
+
+```tsx
+import { useState, useEffect } from 'react';
+import { useThrottle } from 'react-hook-lab';
+
+function ColorSlider() {
+  const [hue, setHue] = useState(0);
+  const throttledHue = useThrottle(hue, 100); // Update max 10 times a second
+
+  useEffect(() => {
+    // Expensive DOM or canvas operation using throttledHue
+    document.body.style.backgroundColor = `hsl(${throttledHue}, 100%, 50%)`;
+  }, [throttledHue]);
+
+  return (
+    <input 
+      type="range" min="0" max="360" 
+      value={hue} 
+      onChange={e => setHue(Number(e.target.value))} 
+    />
+  );
+}
+```
+
+### Advanced (All Parameters)
+An exhaustive example configuring `leading` and `trailing` execution options.
+
+```tsx
+import { useState } from 'react';
+import { useThrottle } from 'react-hook-lab';
+
+function AdvancedThrottle() {
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  
+  const throttledPos = useThrottle(
+    mousePos, 
+    500, 
+    {
+      leading: false, // Do NOT update immediately on the first movement
+      trailing: true  // DO update one final time after movement stops to catch the final resting position
+    }
+  );
+
+  return (
+    <div 
+      onMouseMove={e => setMousePos({ x: e.clientX, y: e.clientY })}
+      style={{ height: '300px', background: '#eee' }}
+    >
+      <p>Raw: {mousePos.x}, {mousePos.y}</p>
+      <p>Throttled: {throttledPos.x}, {throttledPos.y}</p>
+    </div>
+  );
+}
+```
+
+## API Reference
+
+### Parameters
+
+- `value` **(Required)**
+  - Type: `T`
+  - Description: The rapid-changing value to throttle.
+- `delay`
+  - Type: `number`
+  - Default: `300`
+  - Description: The throttle window in milliseconds. The value will update maximally once per window.
+- `options`
+  - Type: `UseThrottleOptions`
+  - Default: `{}`
+  - Description: Configuration object.
+    - `leading`: (`boolean`, default: `true`) If true, the value updates immediately on the very first change.
+    - `trailing`: (`boolean`, default: `true`) If true, the value updates one final time after the delay window ends to ensure it captures the absolute latest state.
+
+### Return Object
+
+Returns `T`:
+- The throttled value.

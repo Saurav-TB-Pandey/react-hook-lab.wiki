@@ -1,39 +1,96 @@
 # `useClipboard`
 
-Read and write text to the user's clipboard effortlessly, with a built-in temporary `copied` state (great for showing "Copied!" checkmarks).
+Reads and writes text to the user's clipboard, managing a temporary "copied" state. Great for "Copy to Clipboard" buttons.
 
-## Signature
+## Usage Examples
 
-```typescript
-function useClipboard(timeoutMs?: number): {
-  copy: (text: string) => Promise<boolean>;
-  copied: boolean;
-  error: Error | null;
-};
-```
-
-## Core Working
-
-1. **API Access:** It uses the modern `navigator.clipboard.writeText` API to securely write data to the user's system clipboard. 
-2. **State Management:** When `copy(text)` is called successfully, it sets the internal `copied` state to `true`.
-3. **Timeout Reset:** If `timeoutMs` is provided (e.g. `2000`), it uses a `setTimeout` to automatically reset the `copied` state back to `false` after 2 seconds. This is extremely useful for UI feedback.
-4. **Error Handling:** If the browser denies clipboard permissions or the API is unavailable (e.g., non-HTTPS contexts), it catches the error and populates the `error` state.
-
-## Example Usage
+### Basic (Minimum Parameters)
+The simplest possible implementation, using the default 2-second reset timeout.
 
 ```tsx
-import { useClipboard } from "react-hook-lab";
+import { useClipboard } from 'react-hook-lab';
 
-function CopyButton() {
-  const { copy, copied, error } = useClipboard(2000); // 'copied' resets after 2s
-  
+function BasicCopy() {
+  const { copy, copied } = useClipboard();
+
+  return (
+    <button onClick={() => copy("Hello World!")}>
+      {copied ? "Copied!" : "Copy Text"}
+    </button>
+  );
+}
+```
+
+### Common (Standard Usage)
+Handling potential clipboard errors (e.g. when the page is not served over HTTPS or lacks focus).
+
+```tsx
+import { useClipboard } from 'react-hook-lab';
+
+function ErrorHandlingCopy({ textToCopy }) {
+  const { copy, copied, error } = useClipboard(1500); // Reset state after 1.5 seconds
+
+  const handleCopy = async () => {
+    const success = await copy(textToCopy);
+    if (!success) {
+      console.warn("Fallback required for copying");
+    }
+  };
+
   return (
     <div>
-      <button onClick={() => copy("Text to copy!")}>
-        {copied ? "✅ Copied!" : "📋 Copy"}
+      <button onClick={handleCopy}>
+        {copied ? "✅ Copied!" : "📋 Copy Code"}
       </button>
-      {error && <p style={{ color: "red" }}>Failed to copy!</p>}
+      {error && <span style={{color: 'red'}}> {error.message}</span>}
     </div>
   );
 }
 ```
+
+### Advanced (All Parameters)
+An exhaustive example utilizing all properties, including dynamic timeouts based on state.
+
+```tsx
+import { useClipboard } from 'react-hook-lab';
+import { useState } from 'react';
+
+function AdvancedCopy() {
+  const [timeout, setTimeoutVal] = useState(3000);
+  const { copy, copied, error } = useClipboard(timeout);
+
+  return (
+    <div>
+      <input 
+        type="number" 
+        value={timeout} 
+        onChange={e => setTimeoutVal(Number(e.target.value))} 
+        step={100}
+      />
+      <label> Reset Timeout (ms)</label>
+      <br/><br/>
+      <button onClick={() => copy(`Copied with a ${timeout}ms reset!`)} disabled={copied}>
+        {copied ? `Waiting ${timeout}ms...` : "Copy dynamic text"}
+      </button>
+      {error && <p>Failed: {error.message}</p>}
+    </div>
+  );
+}
+```
+
+## API Reference
+
+### Parameters
+
+- `timeout`
+  - Type: `number`
+  - Default: `2000`
+  - Description: The duration in milliseconds before the `copied` state automatically resets to `false` after a successful copy operation.
+
+### Return Object
+
+Returns an object containing:
+
+- `copied` (`boolean`): `true` if the text was successfully copied and the timeout hasn't elapsed. `false` otherwise.
+- `error` (`Error | null`): The caught Error if the clipboard operation fails (e.g., Clipboard API not supported or permission denied).
+- `copy` (`(text: string) => Promise<boolean>`): The asynchronous function to execute the copy operation. Returns a promise resolving to `true` on success, or `false` on failure.

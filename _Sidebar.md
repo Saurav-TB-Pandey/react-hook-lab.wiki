@@ -18,6 +18,7 @@
   - [`useTimezone`](useTimezone)
 
 - **[🌐 Browser & DOM](Browser-and-DOM)**
+  - [`useFileSystem`](useFileSystem)
   - [`useClipboard`](useClipboard)
   - [`useOnlineStatus`](useOnlineStatus)
   - [`useDownload`](useDownload)

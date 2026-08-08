@@ -1,34 +1,84 @@
 # `useOnlineStatus`
 
-Detect whether the browser currently has an active network connection, and dynamically update your component if the user loses or regains internet access.
+Tracks the browser's active network connection status dynamically. Updates in real-time if the user's internet connection drops or restores.
 
-## Signature
+## Usage Examples
 
-```typescript
-function useOnlineStatus(): boolean;
-```
-
-## Core Working
-
-1. **Initialization:** On the very first render in the browser, it initializes the state using `navigator.onLine`. On the server (SSR), it safely defaults to `true` to prevent hydration mismatches.
-2. **Event Listeners:** It attaches two event listeners to the global `window` object:
-   - `window.addEventListener('online', ...)`
-   - `window.addEventListener('offline', ...)`
-3. **Reactivity:** When the browser detects a network change and fires these events, the hook catches them, updates the boolean React state, and triggers a re-render so your UI can display "You are offline" banners.
-4. **Cleanup:** Removes the listeners when the component unmounts.
-
-## Example Usage
+### Basic (Minimum Parameters)
+The simplest possible implementation.
 
 ```tsx
-import { useOnlineStatus } from "react-hook-lab";
+import { useOnlineStatus } from 'react-hook-lab';
 
-function Status() {
+function NetworkBadge() {
   const isOnline = useOnlineStatus();
-  
-  if (isOnline) {
-    return <div>🟢 You are online</div>;
-  } else {
-    return <div>🔴 You are offline. Please check your connection.</div>;
-  }
+
+  return (
+    <div style={{ color: isOnline ? 'green' : 'red' }}>
+      {isOnline ? "🟢 Online" : "🔴 Offline"}
+    </div>
+  );
 }
 ```
+
+### Common (Standard Usage)
+Disabling functionality (like a "Save" button) when the user goes offline to prevent data loss.
+
+```tsx
+import { useOnlineStatus } from 'react-hook-lab';
+
+function SaveForm() {
+  const isOnline = useOnlineStatus();
+
+  const handleSave = () => {
+    // Simulate save
+  };
+
+  return (
+    <form>
+      <textarea placeholder="Write your notes here..." />
+      <br/>
+      <button onClick={handleSave} disabled={!isOnline}>
+        {isOnline ? "Save to Cloud" : "Reconnecting to internet..."}
+      </button>
+    </form>
+  );
+}
+```
+
+### Advanced (All Parameters)
+An exhaustive example demonstrating how to trigger side effects (like showing a toast notification) only when the status changes.
+
+```tsx
+import { useOnlineStatus } from 'react-hook-lab';
+import { useEffect, useRef } from 'react';
+
+function ConnectionWatcher() {
+  const isOnline = useOnlineStatus();
+  const prevStatus = useRef(isOnline);
+
+  useEffect(() => {
+    if (prevStatus.current && !isOnline) {
+      console.warn("WARNING: Connection lost! Retrying...");
+    } else if (!prevStatus.current && isOnline) {
+      console.log("SUCCESS: Connection restored!");
+    }
+    prevStatus.current = isOnline;
+  }, [isOnline]);
+
+  return <div>Watch the console for connection events.</div>;
+}
+```
+
+## API Reference
+
+### Parameters
+
+This hook takes absolutely zero parameters.
+
+### Return Object
+
+Returns `boolean`:
+
+- `true` if the browser is currently connected to the network.
+- `false` if the browser is completely offline. Note that during Server-Side Rendering (SSR) environments, this value strictly defaults to `true`.
