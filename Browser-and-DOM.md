@@ -2,6 +2,7 @@
 
 Hooks for securely interacting with the user's browser, hardware, and the DOM.
 
+* [`usePip`](usePip)
 * [`useClipboard`](useClipboard)
 * [`useOnlineStatus`](useOnlineStatus)
 * [`useDownload`](useDownload)
