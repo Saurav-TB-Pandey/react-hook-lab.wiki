@@ -1,39 +1,55 @@
-# `deepEqual` (Standalone Utility)
+# `deepEqual`
 
-A highly-optimized, secure deep equality utility that compares primitives, nested objects, arrays, Maps, Sets, Dates, and TypedArrays by value instead of strict reference equality (`===`). It handles circular references safely without crashing.
+A highly optimized utility function that deeply compares two values for structural equality. It handles complex nesting, circular references without crashing, and accurately compares native JavaScript objects like `Date`, `RegExp`, `Map`, and `Set`.
 
-*Note: This is a standalone JavaScript utility imported from the `/utils` path, meaning it is completely decoupled from React and safe to use in backend Node.js code.*
+## Usage Examples
 
-## Signature
+### Basic
+Comparing complex, deeply nested objects.
 
 ```typescript
-function deepEqual(a: any, b: any): boolean;
+import { deepEqual } from "react-hook-lab";
+
+const objA = { user: { name: "Alice", active: true } };
+const objB = { user: { name: "Alice", active: true } };
+
+console.log(objA === objB); // false (different memory references)
+console.log(deepEqual(objA, objB)); // true (structurally identical!)
 ```
+
+### Common
+Comparing advanced JavaScript data types.
+
+```typescript
+import { deepEqual } from "react-hook-lab";
+
+const dateA = new Date("2024-01-01");
+const dateB = new Date("2024-01-01");
+console.log(deepEqual(dateA, dateB)); // true
+
+const regexA = /hello/ig;
+const regexB = /hello/ig;
+console.log(deepEqual(regexA, regexB)); // true
+
+const mapA = new Map([['key', { val: 1 }]]);
+const mapB = new Map([['key', { val: 1 }]]);
+console.log(deepEqual(mapA, mapB)); // true
+```
+
+## API Reference
+
+### Parameters
+
+- `a` (`any`): The first value to compare.
+- `b` (`any`): The second value to compare.
+
+### Return Type
+
+Returns a strict `boolean`. `true` if the values are structurally equal, `false` otherwise.
 
 ## Core Working
 
-1. **Strict Equality:** It first attempts a strict `a === b`. If true, it returns `true` immediately (fast path).
-2. **Type Checking:** It ensures both `a` and `b` are of the exact same type (`typeof a === typeof b` and `a.constructor === b.constructor`). If they differ, they are not equal.
-3. **Circular Reference Protection:** It maintains a `WeakMap` of visited objects to detect cycles and prevent `RangeError: Maximum call stack size exceeded`.
-4. **Value Traversal:**
-   - **Objects:** Uses `Object.keys()` to verify both objects have the exact same number of keys, then recursively calls `deepEqual` on the values of each key.
-   - **Arrays:** Checks length, then iterates and recursively checks each index.
-   - **Maps/Sets:** Converts to arrays/entries and compares.
-   - **Dates:** Compares their `.getTime()` numeric values.
-
-## Example Usage
-
-```typescript
-import { deepEqual } from "react-hook-lab/utils";
-
-const obj1 = { name: "Alice", nested: { a: 1 } };
-const obj2 = { name: "Alice", nested: { a: 1 } };
-
-console.log(obj1 === obj2); // false
-console.log(deepEqual(obj1, obj2)); // true
-
-const map1 = new Map([["key", "value"]]);
-const map2 = new Map([["key", "value"]]);
-
-console.log(deepEqual(map1, map2)); // true
-```
+1. **Fast-path Reference Check**: It immediately returns `true` if `Object.is(a, b)` matches.
+2. **Circular Reference Handling**: It uses an internal `WeakMap` to track objects it has already visited. If it encounters a self-referential loop, it correctly resolves the equality instead of throwing a Maximum Call Stack Size Exceeded error.
+3. **Type-Specific Checks**: It leverages instance checks (`instanceof`) to apply specialized, high-performance comparisons for `Array`, `Date`, `RegExp`, `Map`, and `Set`.
+4. **Object Key Iteration**: For plain objects, it checks if both objects have the exact same number of keys, and then recursively checks `deepEqual` on every key-value pair.

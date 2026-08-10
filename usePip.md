@@ -1,127 +1,92 @@
 # `usePip`
 
-Portal React components into an always-on-top Document Picture-in-Picture window seamlessly.
+A cutting-edge hook that leverages the new **Document Picture-in-Picture API** (different from the standard Video PIP API). It allows you to portal an entire React component—complete with interactivity and styles—into a floating window that stays on top of other applications even when the user switches browser tabs.
 
-## Signature
+> [!WARNING]
+> The Document PIP API is a modern browser feature (Chrome 116+). `usePip` gracefully degrades by setting `isSupported: false` on older browsers or Firefox/Safari.
 
-```typescript
-function usePip(): {
-  isSupported: boolean;
-  isOpen: boolean;
-  openPip: (options?: UsePipOptions) => Promise<Window | undefined>;
-  closePip: () => void;
-  Pip: React.FC<UsePipOptions & { children: React.ReactNode }>;
-};
+## Usage Examples
 
-interface UsePipOptions {
-  width?: number;
-  height?: number;
+### Basic
+Opening a simple Picture-in-Picture window.
+
+```tsx
+import { usePip } from "react-hook-lab";
+
+function FloatingTimer() {
+  const { isSupported, isOpen, openPip, closePip, Pip } = usePip();
+
+  if (!isSupported) return <p>Your browser doesn't support Document PIP.</p>;
+
+  return (
+    <div>
+      <button onClick={() => isOpen ? closePip() : openPip()}>
+        {isOpen ? "Close PIP" : "Open Floating Timer"}
+      </button>
+
+      {/* The <Pip> component portals everything inside it into the floating window! */}
+      <Pip width={300} height={200}>
+        <div style={{ padding: 20, background: 'black', color: 'white' }}>
+          <h2>10:00</h2>
+          <button>Pause Timer</button>
+        </div>
+      </Pip>
+    </div>
+  );
 }
 ```
+
+### Common
+Using the `<Pip>` component to safely fallback. You can conditionally render the content in the main DOM if PIP is closed, or move it to the PIP window when opened.
+
+```tsx
+import { usePip } from "react-hook-lab";
+
+function VideoCall() {
+  const { isOpen, openPip, closePip, Pip } = usePip();
+
+  const VideoFeed = () => (
+    <div className="video-feed">
+      <video src="stream.mp4" autoPlay />
+      <button>Mute</button>
+    </div>
+  );
+
+  return (
+    <div>
+      <button onClick={() => isOpen ? closePip() : openPip()}>
+        Toggle Pop-out
+      </button>
+
+      {/* If PIP is open, render inside it. Otherwise, render normally. */}
+      {isOpen ? (
+        <Pip width={400} height={300}>
+          <VideoFeed />
+        </Pip>
+      ) : (
+        <VideoFeed />
+      )}
+    </div>
+  );
+}
+```
+
+## API Reference
+
+### Return Object
+
+Returns an object of type `UsePipResult` containing:
+
+- `isSupported` (`boolean`): True if the browser supports `window.documentPictureInPicture`.
+- `isOpen` (`boolean`): True if the PIP window is currently active.
+- `openPip` (`(options?: UsePipOptions) => Promise<Window | undefined>`): Opens the PIP window. You can pass `{ width, height }` as options.
+- `closePip` (`() => void`): Closes the active PIP window.
+- `Pip` (`FC<UsePipOptions & { children: ReactNode }>`): A React wrapper component that portals its children into the PIP window. 
 
 ## Core Working
 
-1. **API Abstraction:** The hook leverages the experimental `documentPictureInPicture` API, abstracting away the complex logic of opening a window, copying styles, and handling `pagehide` events.
-2. **Style Synchronization:** When the PIP window opens, the hook automatically traverses the main document's stylesheets and copies them to the PIP window so that your React components look identical. It includes a fallback mechanism for cross-origin styles via `<link>` tags.
-3. **Portal Rendering:** The `Pip` component uses `createPortal` to seamlessly render its children into the PIP document body, maintaining all React context and state synchronization with the main window.
-4. **Automated Cleanup:** It tracks the instance that opened the PIP window and safely closes it on unmount, preventing orphaned PIP windows when the component leaves the DOM.
+Unlike the legacy `<video>.requestPictureInPicture()` which only floats a raw video stream, `usePip` uses the modern `documentPictureInPicture` API to create a literal second browser window.
 
-## Examples
-
-### 1. Basic (Minimum Parameters)
-The simplest way to use `usePip`. No dimensions are specified, so the browser opens the PIP window with default dimensions.
-
-```tsx
-import { usePip } from "react-hook-lab";
-
-function BasicPIP() {
-  const { isSupported, isOpen, openPip, closePip, Pip } = usePip();
-
-  if (!isSupported) return <p>Not supported</p>;
-
-  return (
-    <div>
-      <button onClick={() => isOpen ? closePip() : openPip()}>
-        {isOpen ? 'Close' : 'Open'}
-      </button>
-      
-      <Pip>
-        <h1>Hello World!</h1>
-      </Pip>
-    </div>
-  );
-}
-```
-
-### 2. Intermediate (Custom Sizing & State Sync)
-Passing custom `width` and `height`, and displaying real-time state from the main window inside the PIP window to show how React context and state synchronization works effortlessly.
-
-```tsx
-import { useState } from "react";
-import { usePip } from "react-hook-lab";
-
-function IntermediatePIP() {
-  const { isSupported, isOpen, openPip, closePip, Pip } = usePip();
-  const [count, setCount] = useState(0);
-
-  if (!isSupported) return null;
-
-  return (
-    <div>
-      <button onClick={() => setCount(c => c + 1)}>Increment: {count}</button>
-      <button onClick={() => isOpen ? closePip() : openPip()}>
-        Toggle PIP
-      </button>
-      
-      <Pip width={400} height={300}>
-        <div style={{ padding: '20px', background: '#333', color: '#fff' }}>
-          <h2>Live Counter in PIP</h2>
-          <p>The count is: {count}</p>
-        </div>
-      </Pip>
-    </div>
-  );
-}
-```
-
-### 3. Detailed (Controls Inside PIP & Callbacks)
-A comprehensive example where the PIP window contains interactive controls that can close the PIP window from the inside, or trigger complex callbacks in the main app.
-
-```tsx
-import { useState } from "react";
-import { usePip } from "react-hook-lab";
-
-function AdvancedPIP() {
-  const { isSupported, isOpen, openPip, closePip, Pip } = usePip();
-  const [logs, setLogs] = useState<string[]>([]);
-
-  if (!isSupported) return <p>Picture-in-Picture not supported!</p>;
-
-  const handlePipAction = () => {
-    setLogs(prev => [...prev, `Action triggered from PIP at ${new Date().toLocaleTimeString()}`]);
-  };
-
-  return (
-    <div style={{ display: "flex", gap: "20px" }}>
-      <div>
-        <h3>Main App</h3>
-        <button onClick={() => isOpen ? closePip() : openPip({ width: 600, height: 400 })}>
-          {isOpen ? 'Close PIP' : 'Open Advanced PIP'}
-        </button>
-        <ul>
-          {logs.map((log, i) => <li key={i}>{log}</li>)}
-        </ul>
-      </div>
-      
-      <Pip width={600} height={400}>
-        <div style={{ padding: '20px', background: '#00cc66', color: '#000', height: '100vh' }}>
-          <h2>Advanced PIP Dashboard</h2>
-          <p>I have my own interactive controls!</p>
-          <button onClick={handlePipAction}>Trigger Main App Action</button>
-          <button onClick={closePip} style={{ marginLeft: '10px' }}>Close Me</button>
-        </div>
-      </Pip>
-    </div>
-  );
-}
-```
+1. **Initialization**: When `openPip()` is called, the browser creates a new floating Window object.
+2. **CSS Syncing**: The hook immediately iterates through `document.styleSheets` in the main window and copies all CSS rules (or `<link>` tags) over to the new PIP window's `<head>`. This ensures your React component looks identical in the pop-out.
+3. **Portaling**: The `<Pip>` component returned by the hook is a wrapper around React's `createPortal`. When it renders, it mounts its `children` into a `<div id="pip-root">` inside the new floating window. All React state, Contexts, and event listeners continue to function perfectly across the window boundary!

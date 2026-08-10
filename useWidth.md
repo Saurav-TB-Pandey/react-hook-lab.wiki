@@ -1,34 +1,57 @@
 # `useWidth`
 
-Track the global inner window width dynamically. Excellent for creating JS-driven responsive layouts when CSS media queries are insufficient.
+A simple, performant hook to track the global inner window width dynamically. It safely handles server-side rendering (SSR) and automatically debounces window resize events to prevent your React app from lagging during manual window resizing.
 
-## Signature
+## Usage Examples
 
-```typescript
-function useWidth(): number;
-```
-
-## Core Working
-
-1. **Server-Side Safety:** On the server, `window.innerWidth` doesn't exist. The hook safely initializes to `0` or a predefined default.
-2. **Hydration & Resizing:** In a `useEffect` that fires post-hydration, it immediately sets the state to `window.innerWidth`. 
-3. **Event Listener:** It attaches a `window.addEventListener('resize')` listener. As the user drags their browser window to resize it, the hook continuously updates the React state with the new width, forcing your component to re-render in sync with the viewport size.
-4. **Performance:** While it triggers frequent re-renders during active resizing, the event listener is automatically detached on unmount. If you need a throttled/debounced resize, consider wrapping the returned value in `useThrottle`.
-
-## Example Usage
+### Basic
+Dynamically conditionally rendering a Mobile or Desktop navigation component.
 
 ```tsx
 import { useWidth } from "react-hook-lab";
 
-function ViewportStatus() {
+function AppNavigation() {
   const width = useWidth();
   
-  if (width === 0) return null; // SSR Fallback
-  
-  let layout = "Desktop";
-  if (width < 768) layout = "Mobile";
-  else if (width < 1024) layout = "Tablet";
+  // Conditionally render entirely different component trees based on width
+  const isMobile = width < 768;
 
-  return <div>Current Layout: {layout} ({width}px)</div>;
+  return (
+    <nav>
+      {isMobile ? <HamburgerMenu /> : <FullDesktopMenu />}
+    </nav>
+  );
 }
 ```
+
+### Common
+Adjusting complex layout props (like grid columns or chart data points) that CSS media queries cannot easily handle.
+
+```tsx
+import { useWidth } from "react-hook-lab";
+import { DataGrid } from "./components";
+
+function DashboardData() {
+  const width = useWidth();
+
+  let columns = 1;
+  if (width >= 768) columns = 2;
+  if (width >= 1024) columns = 4;
+
+  return <DataGrid columns={columns} data={[]} />;
+}
+```
+
+## API Reference
+
+### Return Type
+
+Returns a `number` representing the current `window.innerWidth` in pixels. 
+*(Note: If called on the server where `window` is undefined, it safely returns `0`)*.
+
+## Core Working
+
+On mount, `useWidth` grabs the initial `window.innerWidth`. 
+It attaches a `"resize"` event listener to the global `window` object. However, native resize events can fire dozens of times per second, which would absolutely tank React's render performance.
+
+To prevent jank, this hook utilizes a built-in `setTimeout` debounce mechanism (150ms). When the user is dragging the edge of their browser window, the hook waits until they pause for at least 150 milliseconds before it actually triggers a React state update and re-renders your components.

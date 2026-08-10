@@ -1,42 +1,116 @@
 # `useRenderReason`
 
-Stop guessing why your React component is lagging or looping. Drop this hook into any component to instantly log exactly what prop, state, or Context changed, or if a parent triggered a "wasted render".
+A powerful, zero-overhead debugging hook that diagnoses exactly **why** your component just re-rendered. It catches wasted renders, deeply nested reference changes, anonymous function identities, and suspiciously frequent render loops.
 
-*Note: This hook is completely zero-overhead in production! It automatically disables itself when `process.env.NODE_ENV === 'production'` to ensure your app remains lightning fast.*
+> [!TIP]
+> This hook is **zero-overhead in production**. When `process.env.NODE_ENV === 'production'`, it automatically strips its tracking logic, ensuring your app stays incredibly fast. You can leave it in your code safely.
 
-## Signature
+## Usage Examples
 
-```typescript
-function useRenderReason(
-  label: string,
-  dependencies: Record<string, any>
-): void;
-```
-
-## Core Working
-
-1. **Production Guard:** On mount, it checks `process.env.NODE_ENV`. If it equals `'production'`, the hook returns immediately doing absolutely nothing.
-2. **Reference Tracking:** It uses a `useRef` to store the previous values of all keys provided in the `dependencies` object.
-3. **Render Analysis:** On every render, it loops over the keys in the new `dependencies` object and compares them to the old references.
-4. **Deep Diagnostics:** 
-   - If `oldValue !== newValue`, it checks if the value is an object or function.
-   - If it's an object, it runs a deep equality check. If `oldValue !== newValue` but `deepEqual(oldValue, newValue)` is true, it logs a warning that you are creating a new object literal with the same content (a very common cause of re-render loops), advising you to use `useMemo`.
-   - If nothing changed but a render occurred, it logs a "wasted render" warning, advising you to wrap the component in `React.memo`.
-
-## Example Usage
+### Basic
+Track standard props to see why a child component is updating.
 
 ```tsx
 import { useRenderReason } from "react-hook-lab";
 
-function HeavyChart({ data, options, onPointClick }) {
-  // Pass a label and an object containing the props you want to track
-  useRenderReason("HeavyChart", { data, options, onPointClick });
+function ProductCard({ id, name, price }: { id: string, name: string, price: number }) {
+  // It will print a beautiful, color-coded diagnostic log to the console
+  // every time this component re-renders!
+  useRenderReason("ProductCard", { id, name, price });
 
-  return <CanvasChart data={data} />;
+  return <div>{name} - ${price}</div>;
 }
 ```
 
-**Console Output Examples:**
-- 🟢 `[useRenderReason] HeavyChart — render #2 (14ms since last)`
-- 🔴 `data: object reference changed, value unchanged. → Same content, new reference. Consider useMemo.`
-- 🟡 `No tracked props/state changed — likely a wasted render triggered by a parent. Consider React.memo.`
+### Common
+Diagnosing function identity changes (a common cause of broken memoization).
+
+```tsx
+import React, { memo } from "react";
+import { useRenderReason } from "react-hook-lab";
+
+const OptimizedButton = memo(({ onClick }: { onClick: () => void }) => {
+  useRenderReason("OptimizedButton", { onClick });
+  return <button onClick={onClick}>Click Me</button>;
+});
+
+function Parent() {
+  // BAD! This inline function causes OptimizedButton to re-render EVERY time.
+  // useRenderReason will flag this as "function-reference-changed"!
+  return <OptimizedButton onClick={() => console.log("Clicked")} />;
+}
+```
+
+### Advanced
+Customizing the tracking options, ignoring specific noisy props, and intercepting the output to build a custom DevTools UI.
+
+```tsx
+import { useRenderReason } from "react-hook-lab";
+
+function ComplexDashboard({ data, user, bigRef, themeContext }) {
+  const info = useRenderReason("Dashboard", { data, user, bigRef }, {
+    deep: true,              // Dig into object properties
+    ignore: ["bigRef"],      // Don't track changes to this specific key
+    warnThreshold: 5,        // Warn if it renders 5 times...
+    warnWindowMs: 500,       // ...within half a second!
+    logToConsole: false,     // Disable console spam
+    onRender: (diagnostic) => {
+      // Send the diagnostic data to an external monitoring tool
+      myAnalytics.sendRenderReport(diagnostic);
+    }
+  });
+
+  return <div>{/* Dashboard UI */}</div>;
+}
+```
+
+## API Reference
+
+### Parameters
+
+- `componentName`
+  - Type: `string`
+  - Description: An identifier printed in the logs to help you find the component.
+- `watched`
+  - Type: `Record<string, unknown>`
+  - Description: An object containing the props, state, or variables you want to track.
+- `options` (Optional)
+  - Type: `UseRenderReasonOptions`
+  - Description: Configuration object to adjust deep comparison, warnings, and logging.
+
+```typescript
+export interface UseRenderReasonOptions {
+  deep?: boolean;            // Deep-compare objects. Default: true.
+  ignore?: string[];         // Keys to skip tracking.
+  warnThreshold?: number;    // Render count limit. Default: 10.
+  warnWindowMs?: number;     // Window limit. Default: 1000ms.
+  logToConsole?: boolean;    // Auto-log to console. Default: true in dev.
+  onRender?: (info: RenderReasonInfo) => void;
+  trackContexts?: boolean;   // Auto-detect Context changes. Default: true.
+}
+```
+
+### Return Object
+
+Returns `RenderReasonInfo` (which is also passed to `onRender`):
+
+```typescript
+export interface RenderReasonInfo {
+  componentName: string;
+  renderCount: number;
+  msSinceLastRender: number | null;
+  changes: PropChange[];          // Array of exactly what changed and why
+  isWastedRender: boolean;        // True if NOTHING changed
+  isSuspiciouslyFrequent: boolean;// True if caught in a render loop
+}
+```
+
+## Core Working
+
+`useRenderReason` works by caching the `watched` object in a `useRef` and executing a differential comparison on the next render phase. It categorizes changes into four distinct types:
+1. `primitive-changed`: A genuine value change (e.g. `1` to `2`).
+2. `function-reference-changed`: A function changed identity (usually an un-memoized arrow function).
+3. `reference-changed-value-same`: An object or array changed identity, but its contents are deeply identical (usually an inline array literal `[]` breaking `React.memo`).
+4. `reference-changed-value-changed`: An object changed identity and its internal data actually changed.
+
+**Context Tracking**: If `trackContexts` is true (default), the hook utilizes undocumented internal React Fiber APIs to peek at the component's `dependencies.firstContext`. It extracts and compares the actual React Contexts the component is subscribed to, surfacing invisible context renders without you having to manually track them!

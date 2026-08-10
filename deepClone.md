@@ -1,41 +1,64 @@
-# `deepClone` (Standalone Utility)
+# `deepClone`
 
-A highly-optimized, secure deep cloning utility that works for all data types (including nested objects, arrays, Maps, Sets, Dates, and TypedArrays) while flawlessly handling circular references. 
+An ultra-fast, security-hardened utility function for deeply cloning JavaScript data structures. It prevents Prototype Pollution attacks, securely manages circular dependencies, natively clones `Map`, `Set`, `Date`, and TypedArrays, and intelligently skips cloning immutable objects to massively boost performance.
 
-*Note: This is a standalone JavaScript utility imported from the `/utils` path, meaning it is completely decoupled from React and safe to use in backend Node.js code.*
+## Usage Examples
 
-## Signature
+### Basic
+Creating a completely independent copy of a deeply nested object so you can mutate it safely.
 
 ```typescript
-function deepClone<T>(value: T): T;
+import { deepClone } from "react-hook-lab";
+
+const original = {
+  settings: { theme: "dark" },
+  tags: ["react", "hooks"]
+};
+
+const clone = deepClone(original);
+
+// Mutating the clone does NOT affect the original
+clone.settings.theme = "light";
+clone.tags.push("performance");
+
+console.log(original.settings.theme); // "dark"
+console.log(original.tags.length); // 2
 ```
+
+### Common
+Safely cloning advanced data types without losing data integrity.
+
+```typescript
+import { deepClone } from "react-hook-lab";
+
+const complexData = {
+  timestamp: new Date(),
+  pattern: /react/gi,
+  cache: new Map([['user1', { id: 1 }]])
+};
+
+const safeCopy = deepClone(complexData);
+
+console.log(safeCopy.timestamp instanceof Date); // true
+console.log(safeCopy.cache instanceof Map); // true
+```
+
+## API Reference
+
+### Parameters
+
+- `value` (`T`): The value, object, array, or data structure you wish to recursively clone.
+
+### Return Type
+
+Returns `T`, a structurally identical but completely unlinked memory reference.
 
 ## Core Working
 
-1. **Type Checking:** It first checks if the value is a primitive (string, number, boolean, null, undefined). If so, it returns it immediately (as primitives are passed by value).
-2. **Circular Reference Map:** It initializes a `WeakMap` (or passes an internal one recursively) to track all objects it has already visited. If it encounters an object that already exists in the `WeakMap`, it returns the cloned reference, preventing infinite loops.
-3. **Type Specific Cloning:**
-   - **Dates/Regex:** Instantiates a new `Date` or `RegExp` with the existing value.
-   - **Maps/Sets:** Iterates over the entries and recursively calls `deepClone` on the keys and values.
-   - **Arrays/Objects:** Creates a new empty Array/Object and recursively maps over the properties, assigning the deep cloned children to the new parent.
+`deepClone` is engineered for extreme performance and strict security:
 
-## Example Usage
-
-```typescript
-import { deepClone } from "react-hook-lab/utils";
-
-const original = {
-  user: { name: "Alice" },
-  date: new Date(),
-  config: new Map([["theme", "dark"]])
-};
-
-// Even handles complex circular references!
-original.self = original; 
-
-const cloned = deepClone(original);
-
-console.log(cloned !== original); // true
-console.log(cloned.user !== original.user); // true
-console.log(cloned.self === cloned); // true (reference structure preserved)
-```
+1. **Primitive Fast-path**: If the value is `null` or not an object (e.g. `string`, `number`), it returns the value immediately without processing.
+2. **Frozen Optimization**: If an object is strictly immutable (`Object.isFrozen`), it completely skips cloning and returns the original shared reference to save massive amounts of CPU cycles.
+3. **DOM Shielding**: Attempting to deep-clone a raw DOM `Element` causes catastrophic memory spikes in JavaScript. `deepClone` detects DOM elements and refuses to clone them, returning the original reference.
+4. **Native Fast-paths**: TypedArrays (like `Uint8Array`) are natively cloned using their `.slice()` method in C++ space, rather than iterating byte-by-byte in JavaScript.
+5. **Security**: When cloning plain objects, it strictly skips `__proto__` and `constructor` keys to eliminate Prototype Pollution vulnerabilities. It also reconstructs the prototype chain using `Object.create(Object.getPrototypeOf())` so custom class instances don't lose their methods.

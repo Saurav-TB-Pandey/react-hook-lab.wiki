@@ -41,6 +41,7 @@
   - [`useIndexedDB`](useIndexedDB)
   - [`useLocalStorage`](useLocalStorage)
   - [`useSessionStorage`](useSessionStorage)
+  - [`useCookie`](useCookie)
   - [`useDeepClone`](useDeepClone)
   - [`useDeepMemo`](useDeepMemo)
   - [`useBoolean`](useBoolean)

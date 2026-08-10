@@ -1,34 +1,66 @@
 # `useDeepMemo`
 
-Like React's native `useMemo`, but it compares the dependencies array using **deep value equality** instead of strict reference equality (`===`).
+Like React's native `useMemo`, but it compares dependencies using **deep structural equality** instead of strict reference equality (`===`). This is incredibly useful when you're forced to consume dependencies that are technically recreated on every render but contain the exact same data.
 
-## Signature
+## Usage Examples
 
-```typescript
-function useDeepMemo<T>(
-  factory: () => T,
-  dependencies: any[]
-): T;
-```
-
-## Core Working
-
-1. **State Retention**: The hook uses a `useRef` to store two things across renders: the `lastResult` (the value returned by your factory function) and the `lastDependencies` (the dependency array from the previous render).
-2. **Deep Comparison**: On a re-render, it takes the new `dependencies` array and runs a deep equality check (iterating through objects and arrays to compare values, rather than memory addresses) against the `lastDependencies` stored in the ref.
-3. **Execution**: If the dependencies are deeply equal, it skips running the expensive `factory` function and immediately returns `lastResult`. If they are different, it runs the factory, updates the ref with the new result and new dependencies, and returns the new result.
-
-## Example Usage
+### Basic
+Preventing an expensive calculation from running when an object dependency is recreated but unchanged.
 
 ```tsx
 import { useDeepMemo } from "react-hook-lab";
 
-function DataProcessor({ filterOptions }) {
-  // Even if filterOptions is a new object reference every render (e.g. {} passed inline),
-  // processedData will ONLY be recomputed if the actual contents of the filter change!
+function DataProcessor({ filters }: { filters: { status: string; sort: string } }) {
+  // If the parent passes a new object literal like {{ status: 'active', sort: 'asc' }} 
+  // on every render, standard useMemo would fail and recalculate every time.
+  // useDeepMemo correctly identifies that the data inside is structurally identical!
   const processedData = useDeepMemo(() => {
-    return expensiveProcessing(filterOptions);
-  }, [filterOptions]);
+    console.log("Expensive processing running...");
+    return processHeavyData(filters);
+  }, [filters]);
 
-  return <div>{processedData.length} results</div>;
+  return <div>{processedData.length} items found</div>;
 }
 ```
+
+### Common
+Memoizing API configurations or fetching logic where query parameters are often assembled as inline array/object literals.
+
+```tsx
+import { useDeepMemo, useResource } from "react-hook-lab";
+
+function UserList({ userIds }: { userIds: string[] }) {
+  // userIds might be a brand new array reference on every render `['1', '2']`.
+  // useDeepMemo prevents the search query from being endlessly regenerated.
+  const queryConfig = useDeepMemo(() => ({
+    url: "/api/users",
+    method: "POST",
+    body: JSON.stringify({ ids: userIds })
+  }), [userIds]);
+
+  const { data } = useResource("users", () => fetch(queryConfig.url, queryConfig).then(r => r.json()));
+
+  return <div>Loaded Users</div>;
+}
+```
+
+## API Reference
+
+### Parameters
+
+- `factory`
+  - Type: `() => T`
+  - Description: The function that computes and returns the value you want to memoize.
+- `deps`
+  - Type: `DependencyList`
+  - Description: An array of dependencies that the `factory` function relies on.
+
+### Return Type
+
+Returns `T`, the computed value returned by the `factory` function.
+
+## Core Working
+
+Under the hood, `useDeepMemo` relies on a highly optimized, custom [`deepEqual`](deepEqual) function.
+It stores the previous dependencies in a `useRef`. On every render, instead of letting React do its standard shallow comparison, the hook runs `deepEqual(prevDeps, newDeps)`. 
+If the structural data inside the dependencies is identical (even if the memory references are completely different), it skips the `factory` function and returns the cached value.

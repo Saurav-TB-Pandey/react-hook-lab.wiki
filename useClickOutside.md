@@ -1,42 +1,11 @@
 # `useClickOutside`
 
-Trigger a callback function whenever the user clicks or taps outside of a specified DOM element (or an array of elements). Excellent for closing modals, dropdowns, and flyout menus.
+A lightweight hook that detects interactions (clicks, touches) occurring *outside* of one or more specified DOM elements. This is the industry-standard pattern for automatically closing dropdowns, modals, context menus, and tooltips when the user clicks away.
 
-## Signature
+## Usage Examples
 
-```typescript
-import { useClickOutside } from "react-hook-lab";
-
-type EventType = "mousedown" | "mouseup" | "touchstart" | "touchend" | "pointerdown" | "pointerup" | "click";
-
-interface UseClickOutsideOptions {
-  enabled?: boolean;
-  events?: EventType[];
-}
-
-function useClickOutside<T extends HTMLElement>(
-  ref: React.RefObject<T> | React.RefObject<T>[],
-  handler: (event: Event) => void,
-  options?: UseClickOutsideOptions
-): void;
-```
-
-## Parameters
-
-- **`ref`** (`RefObject<T> | RefObject<T>[]`): The React ref(s) attached to the element(s) you want to detect clicks outside of. You can pass a single ref or an array of refs.
-- **`handler`** (`(event: Event) => void`): The callback function to fire when a click outside is detected.
-- **`options`** (`UseClickOutsideOptions`, optional): Configuration options for the hook.
-  - **`enabled`** (`boolean`, default: `true`): Whether the outside click detection is active. Useful for disabling detection when a modal/dropdown is already closed to optimize performance.
-  - **`events`** (`EventType[]`, default: `["mousedown", "touchstart"]`): An array of DOM event names to listen for.
-
-## Return Value
-
-This hook does not return anything (`void`).
-
-## Examples
-
-### 1. Basic Example (Minimum Parameters)
-The simplest usage involves passing a single ref and a handler.
+### Basic
+Closing a dropdown menu when the user clicks anywhere else on the screen.
 
 ```tsx
 import { useState, useRef } from "react";
@@ -44,94 +13,109 @@ import { useClickOutside } from "react-hook-lab";
 
 function Dropdown() {
   const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  
-  // Closes the dropdown when the user clicks anywhere else on the screen
-  useClickOutside(ref, () => setIsOpen(false));
-  
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Instantly closes the dropdown if a click is detected outside of dropdownRef
+  useClickOutside(dropdownRef, () => setIsOpen(false));
+
   return (
-    <div>
-      <button onClick={() => setIsOpen(!isOpen)}>Toggle</button>
+    <div style={{ position: "relative" }}>
+      <button onClick={() => setIsOpen(!isOpen)}>Toggle Menu</button>
+      
       {isOpen && (
-        <ul className="menu" ref={ref}>
-          <li>Option 1</li>
-          <li>Option 2</li>
-        </ul>
+        <div ref={dropdownRef} className="dropdown-menu">
+          <a href="#">Profile</a>
+          <a href="#">Settings</a>
+          <a href="#">Logout</a>
+        </div>
       )}
     </div>
   );
 }
 ```
 
-### 2. Conditionally Enabled (Common Usage)
-You can optimize performance by only enabling the hook when the dropdown or modal is actually open.
+### Common
+Listening to multiple refs simultaneously. Useful for a modal where the trigger button and the modal body are technically separate DOM elements, but clicking either shouldn't close the modal.
 
 ```tsx
 import { useState, useRef } from "react";
 import { useClickOutside } from "react-hook-lab";
 
-function Modal() {
+function ModalWithExternalTrigger() {
   const [isOpen, setIsOpen] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useClickOutside(
-    modalRef, 
-    () => setIsOpen(false),
-    { enabled: isOpen } // Only listen for clicks when modal is open
-  );
+  // Passes an array of refs. Clicking inside ANY of these refs will be ignored.
+  useClickOutside([modalRef, buttonRef], () => setIsOpen(false));
 
   return (
-    <>
-      <button onClick={() => setIsOpen(true)}>Open Modal</button>
+    <div>
+      <button ref={buttonRef} onClick={() => setIsOpen(true)}>Open Modal</button>
+      
       {isOpen && (
-        <div className="overlay">
-          <div className="modal" ref={modalRef}>
-            <h2>Modal Title</h2>
-            <p>Clicking outside this box will close it.</p>
+        <div className="modal-overlay">
+          <div ref={modalRef} className="modal-content">
+            <h2>Important Modal</h2>
+            <p>Clicking the overlay will close this.</p>
           </div>
         </div>
       )}
-    </>
-  );
-}
-```
-
-### 3. Multiple Refs & Custom Events (All Parameters)
-You can pass an array of refs if you want to ignore clicks on multiple distinct elements, and you can specify exact event types to listen for.
-
-```tsx
-import { useState, useRef } from "react";
-import { useClickOutside } from "react-hook-lab";
-
-function ComplexMenu() {
-  const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  // Ignore clicks if they hit the menu OR the toggle button
-  useClickOutside(
-    [menuRef, buttonRef], 
-    (event) => {
-      console.log("Clicked outside both the button and the menu!", event);
-      setIsOpen(false);
-    },
-    { 
-      enabled: isOpen,
-      events: ["mouseup", "touchend"] // Listen to custom event types
-    }
-  );
-
-  return (
-    <div>
-      <button ref={buttonRef} onClick={() => setIsOpen(!isOpen)}>
-        Toggle Menu
-      </button>
-      {isOpen && (
-        <div ref={menuRef} className="menu-container">
-          <p>This is the menu content.</p>
-        </div>
-      )}
     </div>
   );
 }
 ```
+
+### Advanced
+Temporarily disabling the hook for performance, or customizing the specific DOM events it listens to (e.g. tracking `mouseup` instead of `mousedown`).
+
+```tsx
+import { useRef } from "react";
+import { useClickOutside } from "react-hook-lab";
+
+function AdvancedTooltip({ isVisible, onClose }: { isVisible: boolean, onClose: () => void }) {
+  const tooltipRef = useRef<HTMLDivElement>(null);
+
+  useClickOutside(tooltipRef, onClose, {
+    // Only attach the DOM listeners if the tooltip is actually visible
+    enabled: isVisible, 
+    // Listen to strict pointer events instead of generic clicks
+    events: ["pointerup"] 
+  });
+
+  if (!isVisible) return null;
+
+  return <div ref={tooltipRef}>Tooltip Content</div>;
+}
+```
+
+## API Reference
+
+### Parameters
+
+- `ref`
+  - Type: `RefObject<T> | RefObject<T>[]`
+  - Description: A single React ref, or an array of refs, pointing to the elements you want to "protect". Clicks inside these elements will NOT trigger the handler.
+- `handler`
+  - Type: `(event: Event) => void`
+  - Description: The callback function to execute when a click occurs outside the ref(s).
+- `options` (Optional)
+  - Type: `UseClickOutsideOptions`
+  - Description: Configuration object.
+
+```typescript
+export interface UseClickOutsideOptions {
+  enabled?: boolean; // Default: true. Disables the event listeners if false.
+  events?: string[]; // Default: ["mousedown", "touchstart"]. 
+}
+```
+
+### Return Type
+
+This hook does not return any value.
+
+## Core Working
+
+When mounted, `useClickOutside` attaches global event listeners (by default, `mousedown` and `touchstart`) directly to the `document`. 
+
+Whenever one of these events fires, the hook intercepts the native DOM `event`. It uses the `Node.contains(event.target)` API to check if the exact element clicked is a child (or the element itself) of any of the provided `ref`s. If the click target is completely independent of your refs, it fires your `handler` callback. It aggressively cleans up the document listeners upon unmount or when `enabled` is toggled to `false`.
