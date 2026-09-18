@@ -18,6 +18,7 @@
     - [`useTimezone`](useTimezone)
 
 - **[🌐 Browser & DOM](Browser-and-DOM)**
+    - [`useTabVisibility`](useTabVisibility)
     - [`usePip`](usePip)
     - [`useFileSystem`](useFileSystem)
     - [`useClipboard`](useClipboard)

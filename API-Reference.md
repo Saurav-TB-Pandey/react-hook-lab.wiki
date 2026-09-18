@@ -20,6 +20,7 @@ Hooks for managing timeouts, intervals, debouncing, throttling, and asynchronous
 
 ### 🌐 [Browser & DOM](Browser-and-DOM)
 Hooks for securely interacting with the user's browser, hardware, and the DOM.
+* [`useTabVisibility`](useTabVisibility)
 * [`usePip`](usePip)
 * [`useClipboard`](useClipboard)
 * [`useOnlineStatus`](useOnlineStatus)
