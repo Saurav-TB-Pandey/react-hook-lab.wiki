@@ -37,6 +37,7 @@
     - [`useFullscreen`](useFullscreen)
 - **[💾 State Management](State-Management)**
     - [`useResource`](useResource)
+    - [`useResourceCompose`](useResourceCompose)
     - [`useSharedState`](useSharedState)
     - [`useIndexedDB`](useIndexedDB)
     - [`useLocalStorage`](useLocalStorage)

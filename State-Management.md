@@ -3,6 +3,7 @@
 Hooks for syncing state globally across components, tabs, or local storage. Also includes powerful state primitives.
 
 * [`useResource`](useResource)
+* [`useResourceCompose`](useResourceCompose)
 * [`useSharedState`](useSharedState)
 * [`useLocalStorage`](useLocalStorage)
 * [`useSessionStorage`](useSessionStorage)
