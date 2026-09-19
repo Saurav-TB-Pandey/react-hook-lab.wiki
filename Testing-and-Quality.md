@@ -12,7 +12,7 @@ The test suite consists of **171 automated tests across 92 test files**, divided
 
 ### 1. Isolated Unit Tests (`tests/unit/`)
 - **42 test files / 118 tests**
-- Each hook and utility has its own dedicated `.test.js` file.
+- Each hook and utility has its own dedicated `*.unit.test.js` file.
 - Verifies exact edge cases, parameter validations, reactive state setters, mount/unmount memory cleanup, and browser API error handling.
 
 ### 2. Composite Integration Tests (`tests/integration/`)
