@@ -3,6 +3,7 @@
 - **[Home](Home)**
 - **[Getting Started](Getting-Started)**
 - **[Core Philosophy](Core-Philosophy)**
+- **[Testing & Quality](Testing-and-Quality)**
 
 ## Hooks API
 

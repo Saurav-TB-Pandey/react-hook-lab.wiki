@@ -9,6 +9,7 @@ This Wiki is designed to provide in-depth documentation, architecture overviews,
 - **[Installation & Getting Started](Getting-Started)**
 - **[Core Philosophy](Core-Philosophy)**
 - **[API Reference](API-Reference)**
+- **[Testing & Quality Architecture](Testing-and-Quality)**
 
 ## 🌟 Why React Hook Lab?
 

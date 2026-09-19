@@ -22,6 +22,7 @@ Hooks for managing timeouts, intervals, debouncing, throttling, and asynchronous
 Hooks for securely interacting with the user's browser, hardware, and the DOM.
 * [`useTabVisibility`](useTabVisibility)
 * [`usePip`](usePip)
+* [`useFileSystem`](useFileSystem)
 * [`useClipboard`](useClipboard)
 * [`useOnlineStatus`](useOnlineStatus)
 * [`useDownload`](useDownload)
@@ -43,8 +44,10 @@ Hooks for syncing state globally across components, tabs, or local storage. Also
 * [`useResource`](useResource)
 * [`useResourceCompose`](useResourceCompose)
 * [`useSharedState`](useSharedState)
+* [`useIndexedDB`](useIndexedDB)
 * [`useLocalStorage`](useLocalStorage)
 * [`useSessionStorage`](useSessionStorage)
+* [`useCookie`](useCookie)
 * [`useDeepClone`](useDeepClone)
 * [`useDeepMemo`](useDeepMemo)
 * [`useBoolean`](useBoolean)

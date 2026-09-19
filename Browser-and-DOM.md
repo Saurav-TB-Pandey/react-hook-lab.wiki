@@ -4,6 +4,7 @@ Hooks for securely interacting with the user's browser, hardware, and the DOM.
 
 * [`useTabVisibility`](useTabVisibility)
 * [`usePip`](usePip)
+* [`useFileSystem`](useFileSystem)
 * [`useClipboard`](useClipboard)
 * [`useOnlineStatus`](useOnlineStatus)
 * [`useDownload`](useDownload)
