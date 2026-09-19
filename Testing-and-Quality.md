@@ -6,9 +6,9 @@ There are **zero external test runners** (no Jest, no Vitest, no Mocha), keeping
 
 ---
 
-## 🏗️ 3-Tier Testing Architecture
+## 🏗️ 4-Tier Testing Architecture
 
-The test suite consists of **171 automated tests across 92 test files**, divided into three distinct layers:
+The test suite consists of **171 automated runtime tests across 92 test files** plus **42 dedicated compile-time TypeScript type test files** (134 test files in total), divided into four distinct layers:
 
 ### 1. Isolated Unit Tests (`tests/unit/`)
 - **42 test files / 118 tests**
@@ -33,16 +33,22 @@ The test suite consists of **171 automated tests across 92 test files**, divided
 - **Zero Browser Globals**: Tests execute with `window`, `document`, and `navigator` removed to guarantee that hooks never crash or attempt DOM access during server render.
 - **Hydration Matching**: Validates that initial client render markup matches server output byte-for-byte to prevent React hydration mismatch errors in Next.js (App Router & Pages Router) and Remix.
 
+### 4. Compile-Time TypeScript Type Tests (`tests/types/`)
+- **42 dedicated type test files** (1:1 parity with unit and SSR test suites: `tests/types/<hookName>.type.test.ts`)
+- Powered by zero-runtime compile-time type assertions (`Expect<Equal<Actual, Expected>>`, `Extends<A, B>`, `NotAny<T>`).
+- Validates generic parameter inference, exact return interfaces, and negative compiler failure paths using `// @ts-expect-error`.
+
 ---
 
 ## 🏃 Running Tests
 
 | Command | Description |
 | :--- | :--- |
-| `npm test` | Runs the complete test suite (Unit + Integration + SSR) |
+| `npm test` | Runs the complete 4-tier test suite (Unit + Integration + SSR + Type Tests) |
 | `npm run test:unit` | Runs only isolated unit tests |
 | `npm run test:integration` | Runs only composite multi-hook integration tests |
 | `npm run test:ssr` | Runs dedicated server-side rendering & hydration tests |
+| `npm run test:types` | Runs compile-time TypeScript type verification (`tsc --project tests/types/tsconfig.json`) |
 | `npm run validate` | Runs full pre-release pipeline (version check, formatting, linting, typechecking, all tests, and build) |
 
 ---
