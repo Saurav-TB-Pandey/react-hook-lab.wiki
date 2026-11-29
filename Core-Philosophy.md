@@ -27,7 +27,7 @@ Modern React development is heavily focused on SSR frameworks like Next.js, Remi
 One of the biggest pain points with standard React hooks is **Hydration Mismatches**. If a hook attempts to access `window` or `document` during the initial server render, it will crash your app.
 
 We meticulously designed `react-hook-lab` to be SSR-safe. 
-Hooks that interact with the DOM or browser APIs (like `useIntersectionObserver`, `useTimezone`, or `useWidth`) are designed to safely degrade or return `undefined` on the server, and then flawlessly hydrate once they reach the client browser. No more `window is not defined` errors!
+Hooks that interact with the DOM or browser APIs (like `useIntersectionObserver`, `useTimezone`, or `useWidth`) never touch browser globals during render. On the server **and on the first client render** they return a safe, predictable fallback (for example `useWidth` returns `0`, `useTimezone` returns `null`, `useOnlineStatus` returns `true`, and `useLocalStorage` returns your `initialValue`), so the client's first render matches the server markup exactly. The real browser value is read right after mount. No more `window is not defined` errors and no hydration mismatches!
 
 ---
 

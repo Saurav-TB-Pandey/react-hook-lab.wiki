@@ -1,8 +1,6 @@
 # `useResource`
 
-The `useResource` hook is a powerful data-fetching and caching primitive built on top of `react-hook-lab`'s core primitives (`useSharedState`, `useIndexedDB`). It provides automatic background fetching, polling, persistence, tab-synchronization, and optimistic mutations.
-
-## Usage
+The `useResource` hook is a powerful data-fetching and caching primitive built on top of `react-hook-lab`'s core primitives (`useSharedState`, `useIndexedDB`). It provides automatic background fetching, request deduplication, stale-while-revalidate caching, persistence, tab-synchronization, retries, and optimistic mutations.
 
 > [!IMPORTANT]  
 > If you plan to use `cache: "indexeddb"` for offline persistence, you **must** register your IndexedDB stores globally at the root of your application (e.g. in `App.tsx`) before the hook is called:
@@ -12,12 +10,15 @@ The `useResource` hook is a powerful data-fetching and caching primitive built o
 > createIndexedDB({
 >   dbName: 'my-app-cache',
 >   version: 1,
->   stores: ['users', 'statsStore']
+>   stores: ['resources', 'statsStore'] // "resources" is the default persist.store
 > });
 > ```
 
-### 1. Minimum Configuration
+## Usage Examples
+
+### Basic
 The bare minimum you need to use `useResource` is a unique `key` and an asynchronous `fetcher` function.
+
 ```tsx
 import { useResource } from 'react-hook-lab';
 
@@ -34,17 +35,18 @@ function SimpleProfile({ userId }) {
 
   if (loading) return <div>Loading...</div>;
   if (error) return <div>Error!</div>;
-  return <div>{data.name}</div>;
+  return <div>{data?.name}</div>;
 }
 ```
 
-### 2. Common Usage (With Caching and Updates)
-Most real-world applications will want to utilize background fetching, stale time, and optimistic updates.
+### Common
+Most real-world applications will want to utilize background fetching, stale time, cross-tab caching, and optimistic updates.
+
 ```tsx
 import { useResource } from 'react-hook-lab';
 
 function UserProfile({ userId }) {
-  const { data, loading, error, mutate, refresh } = useResource({
+  const { data, loading, fetching, error, mutate, refresh, invalidate } = useResource({
     key: `user:${userId}`,
     fetcher: (signal) => fetch(`/api/users/${userId}`, { signal }).then(res => res.json()),
     
@@ -53,12 +55,12 @@ function UserProfile({ userId }) {
     cache: "shared",          // (Optional) "memory" (default), "shared" (syncs across browser tabs), or "indexeddb" (persists to disk).
   });
 
-  if (loading && !data) return <div>Loading...</div>;
+  if (loading) return <div>Loading...</div>; // first load only; background refreshes keep showing data
   if (error) return <div>Error!</div>;
 
   return (
     <div>
-      <h1>{data.name}</h1>
+      <h1>{data.name} {fetching && <small>(updating…)</small>}</h1>
       <button onClick={() => {
         // Update the cache instantly on the client side (optimistic update)
         mutate(current => ({ ...current, name: "New Name" }));
@@ -66,15 +68,17 @@ function UserProfile({ userId }) {
         Optimistic Update
       </button>
       <button onClick={refresh}>Force Refresh</button>
+      <button onClick={invalidate}>Mark Stale &amp; Refetch</button>
     </div>
   );
 }
 ```
 
-### 3. All Available Parameters
-For maximum control, `useResource` exposes extensive configuration for persistence, lifecycle events, and fine-grained rendering control.
+### Advanced
+For maximum control, `useResource` exposes configuration for persistence, retries, lifecycle events, and fine-grained rendering control via `select`.
+
 ```tsx
-import { useResource } from 'react-hook-lab';
+import { useResource, deepEqual } from 'react-hook-lab';
 
 function AdvancedDashboard() {
   const resource = useResource({
@@ -83,93 +87,102 @@ function AdvancedDashboard() {
     
     // --- Core Options ---
     enabled: true,           // If false, pauses all automatic fetching.
-    initialData: null,       // Sync initial data to skip the first loading state.
+    initialData: () => null, // Sync initial data (value or lazy function) to skip the first loading state.
     
     // --- Caching & Persistence ---
     cache: "indexeddb",      // Use the browser's IndexedDB for offline support.
-    namespace: "my-app",     // Prefix the key internally to avoid collisions.
-    persist: {               // IndexedDB specific options.
+    namespace: "my-app",     // Prefix the key internally to avoid collisions (default: "default").
+    persist: {               // Persistence options for "shared" and "indexeddb".
       store: "statsStore",   // Which IndexedDB store to save to (requires createIndexedDB setup).
-      exclude: ["secrets"],  // Array of keys to strip out before saving to disk.
+      exclude: ["secrets"],  // Keys to strip out of the persisted copy (live data keeps them).
     },
     
-    // --- Timing & Refetching ---
+    // --- Timing ---
     staleTime: 60000,        // Time in ms before the data is considered stale.
-    gcTime: 300000,          // Time in ms before unused cache is garbage collected.
-    refetchOnFocus: true,    // Refetch when the user switches tabs back to the app.
-    refetchOnReconnect: true,// Refetch when the network connection comes back online.
+    gcTime: 300000,          // Time in ms before an unused resource is garbage collected.
     
     // --- Error Handling ---
-    retry: 3,                // Number of times to retry a failed fetch.
+    retry: 3,                // Number of times to retry a failed fetch (or a function, see API).
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 30000), // Exponential backoff.
-    keepPreviousData: true,  // Keep showing old data while fetching a new key (useful for pagination).
     
     // --- Lifecycle Callbacks ---
     onSuccess: (data) => console.log("Fetched!", data),
     onError: (error) => console.error("Failed!", error),
     onMutate: (patch) => console.log("Optimistic update applied", patch),
-    onRefresh: () => console.log("Background refresh started"),
+    onRefresh: () => console.log("Manual refresh started"),
     onInvalidate: () => console.log("Cache marked as stale"),
-    onRetry: (attempt, error) => console.warn(`Retry ${attempt} failed:`, error),
-    
-    // --- Optimization ---
-    selector: (data) => data?.userStats, // Only subscribe to a specific slice of the data.
-    equalityFn: deepEqual,               // Custom equality function to determine if the component should re-render.
+    onRetry: (attempt) => console.warn(`Retrying (attempt ${attempt})`),
   });
 
-  return <div>{JSON.stringify(resource.data)}</div>;
+  // --- Optimization ---
+  // Only re-render when this slice changes (compared with deepEqual by default).
+  const userStats = resource.select((data) => data?.userStats, deepEqual);
+
+  return <div>{JSON.stringify(userStats)}</div>;
 }
 ```
 
-## API
+> [!WARNING]
+> `refetchOnFocus`, `refetchOnReconnect`, `keepPreviousData`, and the top-level `selector` / `equalityFn` options exist in the `ResourceConfig` type but are **not implemented yet**; passing them has no effect. Use `resource.select(selector, equalityFn)` for render optimization.
 
-### Configuration Options (`ResourceConfig<T>`)
+## API Reference
 
-- `key: string` (required): The unique cache key for the resource.
-- `fetcher: (signal: AbortSignal) => Promise<T>` (optional): The asynchronous function that fetches data.
+### Parameters (`ResourceConfig<T>`)
+
+- `key: string` **(Required)**: The unique cache key for the resource. Components using the same `namespace` + `key` share one cache entry and one in-flight request.
+- `fetcher: (signal: AbortSignal) => Promise<T>` **(Required)**: The asynchronous function that fetches data. Pass `signal` to `fetch()` so cancelled requests are aborted.
+- `enabled: boolean`: Set to `false` to disable automatic fetching (default: `true`).
+- `initialData: T | (() => T)`: Data available before the first fetch completes.
 - `cache: "memory" | "shared" | "indexeddb" | false`: Caching strategy (default: `"memory"`).
-  - `"memory"`: Cache exists only for the lifetime of the component/hook.
-  - `"shared"`: Cache is shared across all components using the same key.
-  - `"indexeddb"`: Cache is persisted across sessions in the browser's IndexedDB.
-- `persist`: Options for IndexedDB caching.
-  - `store`: The IndexedDB object store to use. You MUST register this store globally via `createIndexedDB`.
-  - `exclude`: Keys of properties in the data object to omit from persistence.
+  - `"memory"` / `false`: Cached in memory for the current tab. Shared by all components using the same key, and garbage collected `gcTime` ms after the last one unmounts.
+  - `"shared"`: Like `"memory"`, and also synchronized across browser tabs via `useSharedState` (`BroadcastChannel`).
+  - `"indexeddb"`: Like `"memory"`, and also persisted across sessions in the browser's IndexedDB (and synced across tabs).
+- `namespace: string`: Prefix for the internal cache key (default: `"default"`). The internal key is `` `${namespace}:${key}` ``.
+- `persist`: Options for `"shared"` and `"indexeddb"` caching.
+  - `store: string`: The IndexedDB object store to use (default: `"resources"`). You MUST register this store globally via `createIndexedDB`.
+  - `exclude: (keyof T)[]`: Keys of properties in the data object to omit from the persisted copy.
 - `staleTime: number`: Time in ms until the resource is considered stale and needs background fetching (default: `0`).
-- `gcTime: number`: Time in ms to keep the resource in cache after the last subscriber unmounts (default: `5000`).
-- `retry: number | boolean | ((failureCount: number, error: unknown) => boolean)`: Retry strategy on failure (default: `0`).
-- `enabled: boolean`: Set to false to disable automatic fetching (default: `true`).
+- `gcTime: number`: Time in ms to keep the resource in cache after the last subscriber unmounts (default: `300000`, 5 minutes).
+- `retry: number | ((error: unknown, attempt: number) => boolean)`: Retry strategy on failure (default: `0`).
+- `retryDelay: number | ((attempt: number) => number)`: Delay before each retry in ms (default: exponential backoff `min(30000, 2^attempt * 1000)` plus up to 250 ms jitter).
+- `onSuccess(data)`, `onError(error)`, `onMutate(patch)`, `onRefresh()`, `onInvalidate()`, `onRetry(attempt, error)`: Lifecycle callbacks.
 
-### Returns (`Resource<T>`)
+### Return Object (`Resource<T>`)
 
 - `data: T | undefined`: The fetched data.
-- `error: unknown | undefined`: Any error encountered during fetching.
-- `status: "idle" | "loading" | "error" | "success" | "refreshing"`: The current state of the resource.
-- `loading: boolean`: True if status is "loading" or "refreshing".
-- `updatedAt: number | null`: Timestamp of the last successful fetch.
-- `refresh: () => Promise<void>`: Manually trigger a background refresh.
+- `error: Error | undefined`: Any error encountered during fetching.
+- `status: "idle" | "loading" | "success" | "refreshing" | "error"`: The current state of the resource. `"loading"` is a fetch without data; `"refreshing"` is a background fetch while data is shown.
+- `loading: boolean`: `true` only while `status` is `"loading"` (first load).
+- `fetching: boolean`: `true` while `status` is `"loading"` or `"refreshing"`.
+- `isStale: boolean`: `true` when the data is older than `staleTime` (or has never been fetched).
+- `updatedAt: number | null`: Timestamp of the last successful fetch or `set()`.
+- `createdAt: number | null`: Timestamp when the cache entry was created with `initialData`; `null` if no `initialData` was given.
+- `retryCount: number`: Retries used by the current fetch.
+- `refresh: () => Promise<void>`: Manually trigger a fetch (calls `onRefresh`).
 - `mutate: (updater: (data: T | undefined) => T) => void`: Optimistically update the cached data. If called while a fetch is in-flight, the patch will be replayed over the incoming server data.
-- `select: <R>(selector: (data: T | undefined) => R, equalityFn?: (a: R, b: R) => boolean) => R`: Optimize renders by selecting specific slices of data.
+- `select: <R>(selector: (data: T | undefined) => R, equalityFn?: (a: R, b: R) => boolean) => R`: Optimize renders by selecting specific slices of data. If a component only reads values through `select`, it re-renders only when a selected slice changes (default comparison: `deepEqual`).
 - `invalidate: () => void`: Mark the current data as stale and trigger an immediate fetch. Any request already in flight is cancelled first, so the resource can never get stuck in `"loading"`. Calls `onInvalidate` if provided.
-- `reset: () => void`: Clear the cache and reset the state. Any request in flight is cancelled.
+- `reset: () => void`: Reset the in-memory state to `idle` with no data. Any request in flight is cancelled. The persisted copy (`"shared"` / `"indexeddb"`) is not removed; use `useResource.clear()` for that.
 - `set: (value: T) => void`: Replace the data directly. Any request in flight is cancelled, so an older server response can never overwrite the value you set.
 
-## Advanced Features
+### Static Methods
 
-### Optimistic Mutations
+- `useResource.clear(internalKey: string)`: Cancels any request, clears the persisted copy, and removes the cache entry. Pass the internal key, i.e. `"default:user:42"` for `key: "user:42"` with the default namespace.
+- `useResource.clearAll()`: Runs `clear` for every cached resource.
+- `useResource.compose(config)`: Alias of [`useResourceCompose`](useResourceCompose).
 
-When you call `mutate`, `useResource` immediately updates the UI. If a background fetch resolves *after* your mutation, `useResource` will intelligently replay your mutation patch on top of the newly fetched data, ensuring your local edits are not discarded by slightly stale server responses.
+## Core Working
 
-### Server-Side Rendering (SSR)
+1. **Shared controllers**: Each internal key (`namespace:key`) maps to one controller in a module-level registry. Every component using that key subscribes to the same controller, so requests are deduplicated: a component that mounts while a fetch is in flight piggybacks on it instead of starting another. When the last subscriber unmounts, the controller is garbage collected after `gcTime`.
+2. **Stale-while-revalidate**: On mount, the hook fetches only if the data is stale (`updatedAt` older than `staleTime`). Existing data stays visible during a background fetch (`status: "refreshing"`).
+3. **Cancellation**: Every fetch gets a generation number and an `AbortController`. A newer fetch, `set()`, `reset()`, or `invalidate()` bumps the generation and aborts the old request, and results from older generations are ignored.
+4. **Retries**: Failed fetches are retried with `retryDelay` backoff until the `retry` budget is used up. The budget applies to each fetch separately: after a fetch has used up its retries and failed, the next `refresh()`, `invalidate()`, or automatic fetch gets the full budget again.
+5. **Optimistic Mutations**: When you call `mutate`, `useResource` immediately updates the UI. If a background fetch resolves *after* your mutation, `useResource` will replay your mutation patch on top of the newly fetched data, ensuring your local edits are not discarded by slightly stale server responses.
+6. **Persistence & sync**: With `cache: "shared"` or `"indexeddb"`, every committed value is also written to `useSharedState` or `useIndexedDB`, and values arriving from other tabs (or from disk on startup) are adopted. Fields listed in `persist.exclude` are stripped only from the persisted copy. The live `data` in the tab that fetched keeps every field; the hook recognises its own stripped cache write and does not adopt it back as live state.
+7. **Render optimization**: The returned object exposes state through getters. If a render reads only `select(...)` results, state changes that do not affect a selected slice are skipped.
 
-`useResource` is SSR-safe. On the server, it avoids triggering fetches, disables persistence adapters (like `IndexedDB` or `BroadcastChannel`), and falls back to `"memory"` caching logic to prevent memory leaks and server-side crashes.
-
-### Retries
-
-The `retry` budget applies to each fetch separately. After a fetch has used up its retries and failed, the next `refresh()`, `invalidate()`, or automatic fetch gets the full retry budget again.
-
-### Persisted field exclusion
-
-With `cache: "shared"` or `cache: "indexeddb"`, fields listed in `persist.exclude` are stripped only from the persisted copy. The live `data` in the tab that fetched keeps every field; the hook recognises its own stripped cache write and does not adopt it back as live state.
+> [!NOTE]
+> **Server-Side Rendering (SSR):** `useResource` is SSR-safe. On the server, it avoids triggering fetches, disables persistence adapters (like `IndexedDB` or `BroadcastChannel`), and uses a throwaway per-render controller, so nothing is shared between requests and no memory leaks occur.
 
 > [!NOTE]
 > `useResource` builds on `useSharedState`, so it supports React 16.8+ via the same built-in `useSyncExternalStore` fallback.
