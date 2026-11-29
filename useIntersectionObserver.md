@@ -111,6 +111,6 @@ Returns an object of type `UseIntersectionObserverReturn` containing:
 ## Core Working
 
 Under the hood, `useIntersectionObserver` utilizes the native browser `IntersectionObserver` API. 
-When the component mounts, it creates a new observer instance targeted at `ref.current`. When the element's visibility crosses the specified `threshold`, the browser fires a callback that updates the React state with the new `IntersectionObserverEntry`.
+When the component mounts, it creates a new observer instance targeted at `ref.current`. The observer is only recreated when `threshold`, `root`, or `rootMargin` actually change. An inline array such as `threshold: [0, 0.5, 1]` is compared by value, so it is safe to pass and never causes a re-render loop. When the element's visibility crosses the specified `threshold`, the browser fires a callback that updates the React state with the new `IntersectionObserverEntry`.
 
 If `freezeOnceVisible: true` is passed, the hook actively checks `if (entry?.isIntersecting)`. The moment this becomes true, the `useEffect` cleans up, calls `observer.disconnect()`, and stops observing entirely. This ensures that entrance animations or lazy-loaders consume zero performance after their initial trigger.

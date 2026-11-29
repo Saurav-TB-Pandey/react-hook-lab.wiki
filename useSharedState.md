@@ -72,7 +72,7 @@ function DebugPanel({ isPanelOpen }: { isPanelOpen: boolean }) {
   - Description: The unique global identifier for this piece of shared state. It is used as the BroadcastChannel name.
 - `initialValue`
   - Type: `T | (() => T)`
-  - Description: The default value. If multiple components define the same key, the first one to mount initializes the master state.
+  - Description: The default value. If multiple components define the same key, the first one to mount initializes the master state. A lazy initializer function is called at most once per key.
 - `options` (Optional)
   - Type: `{ enabled?: boolean }`
   - Description: Configuration object. If `enabled` is false, the hook pauses all subscriptions and broadcasting.
@@ -86,7 +86,7 @@ Returns a tuple identical to React's `useState`:
 
 ## Core Working
 
-`useSharedState` leverages React 18's `useSyncExternalStore` tied to a custom high-performance engine.
+`useSharedState` uses React's `useSyncExternalStore` (React 18+) tied to a custom high-performance engine. On React 16.8 and 17, where that hook does not exist, a small built-in fallback with the same behaviour is used, so no extra dependency is needed.
 When a component mounts, it subscribes to an internal `SnapshotManager` for that specific `key`. 
 
 When `setState` is called:
@@ -94,3 +94,6 @@ When `setState` is called:
 2. The `SharedEngine` fires a `BroadcastChannel` message into the browser ether.
 3. Every component (in the current tab) subscribed to that `key` is immediately notified and forced to re-render.
 4. If there are **other browser tabs** open on the same origin, their `BroadcastChannel` listeners intercept the message and instantly update their own internal memory stores, cascading the re-render across the entire browser session.
+
+> [!IMPORTANT]
+> **SSR safety:** During server rendering the hook always returns `initialValue` and never reads or writes the internal store. That store is module-level, so on a server it would be shared by every request; skipping it guarantees one user's state can never leak into another user's HTML. Client components switch to the shared value after hydration.

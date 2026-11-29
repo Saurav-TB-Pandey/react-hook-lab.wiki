@@ -16,7 +16,7 @@ function BasicSearch() {
   
   const { result, loading } = useAsyncDebounce(async () => {
     return await fetch(`/api/search?q=${query}`).then(res => res.json());
-  });
+  }, 300, [query]); // Re-run (debounced) whenever `query` changes
 
   return (
     <div>
@@ -41,7 +41,7 @@ function AutoComplete() {
     if (!query) return [];
     const response = await fetch(`/api/search?q=${query}`);
     return await response.json();
-  }, 500); // Wait 500ms after last change
+  }, 500, [query]); // Wait 500ms after the last change to `query`
 
   return (
     <div>
@@ -79,7 +79,7 @@ function AdvancedValidation() {
     
     const data = await res.json();
     return data.available;
-  }, 750);
+  }, 750, [username]);
 
   return (
     <div>
@@ -104,16 +104,27 @@ function AdvancedValidation() {
 
 - `callback` **(Required)**
   - Type: `() => T | Promise<T>`
-  - Description: The function (synchronous or asynchronous) to debounce. It is re-evaluated every time it changes, so ensure dependencies used inside are captured (e.g. by wrapping it in `useCallback` or relying on state variables).
+  - Description: The function (synchronous or asynchronous) to debounce. The latest version is always called, so inline arrow functions are safe; changing the callback does **not** by itself restart the debounce. Use `dependencies` for that.
 - `delay`
   - Type: `number`
   - Default: `300`
-  - Description: The debounce delay in milliseconds. The callback will only execute after this amount of time has passed since the last render or update.
+  - Description: The debounce delay in milliseconds. The callback runs only after this much time has passed since the last change to `delay` or `dependencies`.
+- `dependencies`
+  - Type: `DependencyList`
+  - Default: `[]`
+  - Description: Values that restart the debounce when they change (like a `useEffect` dependency array). List every value the callback reads, such as the search `query`. When omitted, the callback runs once, `delay` ms after mount.
+
+> [!WARNING]
+> **Pass `dependencies` explicitly.** Earlier versions re-ran whenever the callback's identity changed. With an inline callback that meant a new run after every render, which could refetch endlessly and never clear `loading`. If you relied on a `useCallback`-wrapped callback to trigger re-runs, move its dependency list into the `dependencies` argument instead.
 
 ### Return Object
 
 Returns `UseAsyncDebounceReturn<T>`:
 
 - `result` (`T | undefined`): The resolved value returned by the `callback`.
-- `loading` (`boolean`): True during the debounce waiting period AND while the promise is resolving.
-- `error` (`unknown`): Any error caught during the asynchronous execution.
+- `loading` (`boolean`): True from the moment the debounced call starts until its promise settles.
+- `error` (`unknown`): Any error from the callback, whether it throws synchronously or returns a rejected promise.
+
+## Core Working
+
+Each time `delay` or a value in `dependencies` changes, the hook clears its pending timer and starts a new one. When the timer fires, it sets `loading`, calls the latest callback through a ref, and stores the result or error. If the inputs change again (or the component unmounts) before that call finishes, its result is discarded, so a slow, outdated response can never overwrite a newer one. Timers are always cleared on unmount.

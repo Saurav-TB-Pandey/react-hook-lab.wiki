@@ -97,3 +97,9 @@ If a user changes their theme to `"dark"` in Tab A:
 3. Tab B instantly detects the broadcast and updates its local `theme` state to `"dark"`.
 
 You do not need to configure anything to enable this behavior; it works securely out of the box!
+
+## Connection Handling
+
+- **Schema upgrades in other tabs**: Each open connection listens for `versionchange`. When another tab (or a new `createIndexedDB` config) opens the database with a higher `version`, this tab closes its connection immediately so the upgrade is never blocked. The next read or write transparently reopens it.
+- **Blocked opens**: If opening the database is blocked by an older connection in another tab, the hook waits (logging a console warning) instead of failing. The open completes as soon as the other connection closes.
+- **Re-configuring**: Calling `createIndexedDB` again closes the previous connection before the new configuration takes effect.

@@ -90,7 +90,7 @@ You can pass these options when initializing the hook, or override them when cal
 
 ### Returns (`UseFileSystemReturn`)
 
-- `isSupported: boolean`: `true` if `window.showOpenFilePicker` exists in the current environment.
+- `isSupported: boolean`: `true` if `window.showOpenFilePicker` exists in the current environment. It is `false` on the first render (server and client) and is detected right after mount, so hydration always matches.
 - `status: "idle" | "picking" | "reading" | "saving" | "error"`: The current status of the file operation.
 - `file: File | null`: The standard HTML5 `File` object containing metadata like `name`, `size`, and `lastModified`.
 - `handle: FileSystemFileHandle | null`: The underlying handle to the file.

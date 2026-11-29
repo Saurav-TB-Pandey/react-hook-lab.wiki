@@ -149,8 +149,9 @@ function AdvancedDashboard() {
 - `refresh: () => Promise<void>`: Manually trigger a background refresh.
 - `mutate: (updater: (data: T | undefined) => T) => void`: Optimistically update the cached data. If called while a fetch is in-flight, the patch will be replayed over the incoming server data.
 - `select: <R>(selector: (data: T | undefined) => R, equalityFn?: (a: R, b: R) => boolean) => R`: Optimize renders by selecting specific slices of data.
-- `invalidate: () => void`: Mark the current data as stale and trigger an immediate fetch.
-- `reset: () => void`: Clear the cache and reset the state.
+- `invalidate: () => void`: Mark the current data as stale and trigger an immediate fetch. Any request already in flight is cancelled first, so the resource can never get stuck in `"loading"`. Calls `onInvalidate` if provided.
+- `reset: () => void`: Clear the cache and reset the state. Any request in flight is cancelled.
+- `set: (value: T) => void`: Replace the data directly. Any request in flight is cancelled, so an older server response can never overwrite the value you set.
 
 ## Advanced Features
 
@@ -161,3 +162,14 @@ When you call `mutate`, `useResource` immediately updates the UI. If a backgroun
 ### Server-Side Rendering (SSR)
 
 `useResource` is SSR-safe. On the server, it avoids triggering fetches, disables persistence adapters (like `IndexedDB` or `BroadcastChannel`), and falls back to `"memory"` caching logic to prevent memory leaks and server-side crashes.
+
+### Retries
+
+The `retry` budget applies to each fetch separately. After a fetch has used up its retries and failed, the next `refresh()`, `invalidate()`, or automatic fetch gets the full retry budget again.
+
+### Persisted field exclusion
+
+With `cache: "shared"` or `cache: "indexeddb"`, fields listed in `persist.exclude` are stripped only from the persisted copy. The live `data` in the tab that fetched keeps every field; the hook recognises its own stripped cache write and does not adopt it back as live state.
+
+> [!NOTE]
+> `useResource` builds on `useSharedState`, so it supports React 16.8+ via the same built-in `useSyncExternalStore` fallback.

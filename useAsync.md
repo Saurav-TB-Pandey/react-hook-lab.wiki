@@ -96,6 +96,12 @@ Returns `UseAsyncReturn<T>`:
 - `data` (`T | undefined`): The resolved data from the promise, or `initialData`.
 - `error` (`Error | null`): The caught error if the promise rejects.
 - `loading` (`boolean`): True while the promise is in-flight.
-- `execute` (`() => Promise<T | undefined>`): Function to manually trigger the async operation.
+- `execute` (`() => Promise<T | undefined>`): Function to manually trigger the async operation. Its identity is stable across renders (it always calls the latest `asyncFunction`), so it is safe to list in effect dependencies.
 - `retry` (`() => Promise<T | undefined>`): Function to re-execute the async operation (identical to `execute`).
-- `reset` (`() => void`): Function to clear errors, stop loading, and revert `data` back to `initialData`.
+- `reset` (`() => void`): Function to clear errors, stop loading, and revert `data` back to `initialData`. Any request in flight is cancelled, so its result cannot overwrite the reset state.
+
+## Core Working
+
+`useAsync` tracks every call with an incrementing request id. When a promise settles, its result is applied only if its id is still the latest; responses from requests that were superseded, cancelled by `reset()`, or outlived the component are ignored.
+
+When `dependencies` change (or the component unmounts), the current request is invalidated. With `immediate: true` a new request starts straight away; with `immediate: false`, `loading` is reset to `false` so a cancelled manual request never leaves a spinner running. `asyncFunction` is read from a ref, so an inline arrow function does not change `execute`'s identity.

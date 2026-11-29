@@ -91,6 +91,9 @@ Returns a standard React state tuple:
 
 ## Core Working
 
-On the initial render, `useSessionStorage` attempts to read the specified `key` from the browser. If it exists, it safely attempts a `JSON.parse()`. If parsing fails or the key doesn't exist, it falls back to the `initialValue`.
+The first render (on the server *and* on the client) returns `initialValue`, so hydration always matches. Right after mount, an effect reads the specified `key` from `window.sessionStorage`. If it exists, it safely attempts a `JSON.parse()`. If parsing fails or the key doesn't exist, the value stays `initialValue`. `initialValue` is held in a ref, so inline objects or arrays never cause render loops.
 
 When `setStoredValue` is invoked, it updates the internal React `useState` (triggering a re-render) while synchronously writing the `JSON.stringify()` version of your payload back into the `window.sessionStorage`. The hook is fully SSR-safe by guarding `window` checks, ensuring it gracefully falls back to `initialValue` when executed on the server.
+
+> [!NOTE]
+> **Hydration-safe first render:** The first render always returns `initialValue`, even if a value is already stored. After mount the hook reads the real browser value and re-renders once. This keeps server and client markup identical and avoids React hydration mismatches.

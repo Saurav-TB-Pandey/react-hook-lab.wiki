@@ -99,9 +99,13 @@ function AdvancedNotifier() {
 Returns `UseNotificationsReturn`:
 
 - `permission` (`NotificationPermissionStatus`): The current state of permissions. Can be `"granted"`, `"denied"`, `"default"`, or `"unsupported"`.
-- `isSupported` (`boolean`): True if the browser supports the Notification API.
+- `isSupported` (`boolean`): True if the browser supports the Notification API. `false` on the first render (server and client) until the hook syncs on mount.
 - `error` (`string | null`): The error message if a notification fails to send or permissions are denied.
 - `requestPermission` (`() => Promise<NotificationPermissionStatus>`): Prompts the user for permission.
 - `sendNotification` (`(title: string, options?: NotificationOptions) => Notification | null`): Triggers a system notification. Returns the native `Notification` instance, or `null` if it failed.
 - `closeAllNotifications` (`() => void`): Instantly closes all active notifications sent by this hook instance.
 - `recheckPermission` (`() => NotificationPermissionStatus`): Manually re-evaluates the browser's permission state (useful if the user changed settings externally).
+
+## Core Working
+
+`permission` starts as `"unsupported"` on both the server and the first client render, so hydration matches. On mount the hook reads `Notification.permission` and re-checks it whenever the window regains focus or the tab becomes visible again. If `autoRequest` is `true` and the synced permission is `"default"`, it prompts once. All notifications sent by the hook are closed on unmount.

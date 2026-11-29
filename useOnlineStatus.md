@@ -81,4 +81,8 @@ This hook takes absolutely zero parameters.
 Returns `boolean`:
 
 - `true` if the browser is currently connected to the network.
-- `false` if the browser is completely offline. Note that during Server-Side Rendering (SSR) environments, this value strictly defaults to `true`.
+- `false` if the browser is completely offline. The first render (server and client) always returns `true`; the real `navigator.onLine` value is read right after mount.
+
+## Core Working
+
+The hook starts with `true` so the server render and the first client render match. After mount it reads `navigator.onLine` once, then listens to the window's `online` and `offline` events and updates state whenever the connection changes. Both listeners are removed on unmount.

@@ -47,11 +47,11 @@ function DashboardData() {
 ### Return Type
 
 Returns a `number` representing the current `window.innerWidth` in pixels. 
-*(Note: If called on the server where `window` is undefined, it safely returns `0`)*.
+*(Note: The first render returns `0` on both the server and the client, so hydration always matches. The real width is set immediately after mount.)*
 
 ## Core Working
 
-On mount, `useWidth` grabs the initial `window.innerWidth`. 
+The first render returns `0`. Immediately after mount, `useWidth` reads `window.innerWidth` and updates state once (no debounce for this first read). 
 It attaches a `"resize"` event listener to the global `window` object. However, native resize events can fire dozens of times per second, which would absolutely tank React's render performance.
 
 To prevent jank, this hook utilizes a built-in `setTimeout` debounce mechanism (150ms). When the user is dragging the edge of their browser window, the hook waits until they pause for at least 150 milliseconds before it actually triggers a React state update and re-renders your components.
