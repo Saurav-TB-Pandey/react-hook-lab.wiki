@@ -1,6 +1,6 @@
 # `useAsyncDebounce`
 
-Debounces an asynchronous callback, useful for preventing spam API calls when a user types in a search box. It manages loading state and only resolves the final promise after the debounce delay.
+Debounces a synchronous or asynchronous callback and stores its latest accepted result. It returns result/loading/error state, not a promise. Loading begins when the timer fires; superseded results are ignored without aborting the underlying operation. SSR and first render use undefined result/error and loading false.
 
 ## Usage Examples
 

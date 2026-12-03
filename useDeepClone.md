@@ -1,6 +1,6 @@
 # `useDeepClone`
 
-A React hook that safely and deeply clones an object or array, ensuring you get a completely new memory reference. However, it smartly skips the expensive cloning process entirely if the input object hasn't changed since the last render.
+A React hook that clones supported values using `deepClone` and reuses its previous result when the input reference is unchanged. In-place mutations do not trigger a fresh clone. Functions and browser DOM elements keep their original references; DataView, ArrayBuffer, and objects requiring native internal slots are unsupported. Cloning happens during render, including SSR.
 
 ## Usage Examples
 

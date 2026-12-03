@@ -65,7 +65,7 @@ function AdvancedThrottle() {
     mousePos, 
     500, 
     {
-      leading: false, // Do NOT update immediately on the first movement
+      leading: false, // Disables the explicit first-effect branch; see the timing limitation below
       trailing: true  // DO update one final time after movement stops to catch the final resting position
     }
   );
@@ -97,7 +97,7 @@ function AdvancedThrottle() {
   - Type: `UseThrottleOptions`
   - Default: `{}`
   - Description: Configuration object.
-    - `leading`: (`boolean`, default: `true`) If true, the value updates immediately on the very first change.
+    - `leading`: (`boolean`, default: `true`) Selects the explicit first-effect update branch. The initial value is always returned immediately; false does not defer the first effect when its elapsed-time window has already expired.
     - `trailing`: (`boolean`, default: `true`) If true, the value updates one final time after the delay window ends to ensure it captures the absolute latest state.
 
 ### Return Object

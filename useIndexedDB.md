@@ -3,7 +3,7 @@
 A powerful, high-performance React hook for safely persisting state asynchronously in the browser using IndexedDB. This hook provides the familiar ergonomics of `useState`, but stores values that outlive browser reloads and easily handles vast amounts of structured data like arrays, blobs, and dates without the blocking performance constraints of `localStorage`.
 
 Features built-in:
-* **Global connection pooling:** Safely handles opening the database connection exactly once and handles store creation.
+* **Shared connection:** Opens lazily and creates missing registered stores during upgrades; reconfiguration or version changes close the connection so later operations can reopen it.
 * **Familiar API:** Uses the tuple `[value, setValue]` identical to `useState` with a third `meta` parameter for IndexedDB state.
 * **Auto-Sync:** Instantly synchronizes your hook state across components in the same tab and across all open browser tabs using the native `BroadcastChannel`.
 * **Updater Pattern:** Supports robust updates via `setValue(prev => [...prev, newItem])`.
@@ -162,8 +162,8 @@ Returns `[value, setValue, meta]`:
 
 ## Core Working
 
-1. **Single global connection**: `createIndexedDB` only stores the configuration. The first hook that needs the database opens it once (creating any missing stores in `onupgradeneeded`) and every hook shares that connection. A failed open is not cached, so the next access retries.
-2. **Loading**: On mount (and whenever `storeName` or `key` changes), the hook reads the record in a read-only transaction. Until it arrives, `value` is `initialValue`; reads that finish after unmount are ignored.
+1. **Single global connection**: `createIndexedDB` stores the configuration and closes the previous connection. The next operation opens the configured database, creating missing stores in `onupgradeneeded`. Hooks share the connection; failed opens can be retried. Reconfiguration alone does not rerun mounted read effects.
+2. **Loading**: On mount (and whenever `storeName`, `key`, or enabled changes), the hook reads the record. Initial render uses `initialValue`; key changes currently retain the previous value until an existing record arrives. A missing record leaves that current value unchanged. Reads finishing after effect cleanup are ignored.
 3. **Writes**: `setValue` resolves functional updaters against the latest value, updates state immediately, publishes the value to other hook instances in the same tab, then writes the record with `put()` and broadcasts it on a `BroadcastChannel` named after the database. Write failures surface as `status: "error"`.
 4. **Cross-tab sync**: Each tab opens the `BroadcastChannel` as soon as a hook mounts, so even a tab that only reads values receives changes made in other tabs. Other tabs update their hook instances without re-reading the database, and a tab ignores its own broadcasts.
 

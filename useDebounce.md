@@ -70,7 +70,7 @@ function AdvancedDebounce() {
     1000, 
     {
       initialValue: { x: 50, y: 50 }, // Start with this value
-      leading: true // Update immediately on the very first render, then debounce subsequent updates
+      leading: true // Apply the raw value on the first effect, then debounce subsequent updates
     }
   );
 
@@ -102,7 +102,8 @@ function AdvancedDebounce() {
   - Default: `{}`
   - Description: Configuration object.
     - `initialValue`: (`T`, default: `value`) The starting value before any debounce logic runs.
-    - `leading`: (`boolean`, default: `false`) If true, the very first update will be applied immediately without waiting for the delay. Subsequent updates are debounced normally. String values will be automatically `.trim()`'ed internally before updating.
+    - `leading`: (`boolean`, default: `false`) If true, the first effect applies the raw value immediately. Subsequent updates are delayed. SSR and the first render still use `initialValue`.
+    - `trim`: (`boolean`, default: `true`) Trims delayed string updates. Initial and first leading values are not trimmed; set false to preserve delayed whitespace too.
 
 ### Return Object
 

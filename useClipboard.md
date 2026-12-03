@@ -1,6 +1,6 @@
 # `useClipboard`
 
-Reads and writes text to the user's clipboard, managing a temporary "copied" state. Great for "Copy to Clipboard" buttons.
+Writes text to the user's clipboard and manages a temporary "copied" state. It has no clipboard-read API. `copy()` resolves true on success or false on failure, with failures stored in `error`. SSR and first render use copied false and error null.
 
 ## Usage Examples
 

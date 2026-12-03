@@ -1,9 +1,9 @@
 # `useRenderReason`
 
-A powerful, zero-overhead debugging hook that diagnoses exactly **why** your component just re-rendered. It catches wasted renders, deeply nested reference changes, anonymous function identities, and suspiciously frequent render loops.
+A debugging hook that compares watched values between renders and reports reference changes, possible wasted renders, and suspiciously frequent updates. Context inspection is best-effort because it uses private React internals whose availability varies by version and renderer.
 
 > [!TIP]
-> This hook is **zero-overhead in production**. When `process.env.NODE_ENV === 'production'`, it automatically strips its tracking logic, ensuring your app stays incredibly fast. You can leave it in your code safely.
+> Console logging defaults off when `process.env.NODE_ENV === 'production'`. With neither logging nor `onRender`, value/context comparisons are skipped, but render counting, timestamps, refs, and effects still run. If `process` is absent, logging defaults on. Logs can include unredacted watched values.
 
 ## Usage Examples
 

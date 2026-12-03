@@ -105,8 +105,8 @@ export interface UseResizeObserverOptions {
 
 Returns an object of type `UseResizeObserverReturn` containing:
 
-- `width` (`number`): The exact pixel width of the element.
-- `height` (`number`): The exact pixel height of the element.
+- `width` (`number`): The latest `contentRect.width`, initially zero.
+- `height` (`number`): The latest `contentRect.height`, initially zero. Both dimensions come from the content rectangle regardless of the selected observed box.
 - `size` (`{ width: number; height: number }`): A convenient grouped object of the dimensions.
 - `entry` (`ResizeObserverEntry | undefined`): The raw object emitted by the browser, containing deep metrics like `contentRect` and `devicePixelContentBoxSize`.
 
@@ -114,4 +114,4 @@ Returns an object of type `UseResizeObserverReturn` containing:
 
 When initialized, `useResizeObserver` constructs a native `new ResizeObserver()` tied directly to your `ref.current`. 
 
-When the browser's layout engine detects a dimension change on that specific element (independent of the global window size), the observer callback fires. The hook extracts the `contentRect.width` and `contentRect.height` and compares them against the previous React state. If (and only if) the pixel values have genuinely changed, it updates the state, triggering a re-render. It aggressively cleans up and disconnects the observer when the component unmounts.
+The observer callback stores the latest raw entry and compares `contentRect.width` and `contentRect.height` with the previous size. It reuses the size object when dimensions match, but updating the raw entry can still cause a render. The observer disconnects on effect cleanup. SSR and the first client render return zero dimensions with an undefined entry.

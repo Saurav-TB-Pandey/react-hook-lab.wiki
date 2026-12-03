@@ -1,6 +1,6 @@
 # `useDeepMemo`
 
-Like React's native `useMemo`, but it compares dependencies using **deep structural equality** instead of strict reference equality (`===`). This is incredibly useful when you're forced to consume dependencies that are technically recreated on every render but contain the exact same data.
+Memoizes a render-time calculation using `deepEqual` to compare dependency arrays. The factory runs during render, including SSR. Dependencies are retained by reference rather than cloned, so in-place mutation can go undetected. Comparison inherits `deepEqual`'s limitations, including native equality for Map keys/Set members and asymmetric results for some mixed object types.
 
 ## Usage Examples
 

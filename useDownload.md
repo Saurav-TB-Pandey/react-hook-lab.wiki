@@ -1,6 +1,6 @@
 # `useDownload`
 
-Downloads a Blob, plain string, JSON-serializable object, or remote URL. It dynamically handles fetching remote/relative URLs or generating text/JSON blobs on the fly.
+Downloads a Blob, plain string, JSON-serializable object, or fetched URL. Strings starting with `http://`, `https://`, or `/` are fetched; other strings, including `./` paths, become text blobs. A successful result means the browser download was triggered, not that the file finished saving.
 
 ## Usage Examples
 
