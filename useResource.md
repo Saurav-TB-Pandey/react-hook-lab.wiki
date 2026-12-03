@@ -142,7 +142,7 @@ function AdvancedDashboard() {
   - `store: string`: The IndexedDB object store to use (default: `"resources"`). You MUST register this store globally via `createIndexedDB`.
   - `exclude: (keyof T)[]`: Keys of properties in the data object to omit from the persisted copy.
 - `staleTime: number`: Time in ms until the resource is considered stale and needs background fetching (default: `0`).
-- `gcTime: number`: Time in ms to keep the resource in cache after the last subscriber unmounts (default: `300000`, 5 minutes).
+- `gcTime: number`: Time in ms to keep the resource in cache after the last subscriber unmounts (default: `300000`, 5 minutes). Capacity eviction may remove unused entries sooner when the registry exceeds its soft limit of 200 entries.
 - `retry: number | ((error: unknown, attempt: number) => boolean)`: Retry strategy on failure (default: `0`).
 - `retryDelay: number | ((attempt: number) => number)`: Delay before each retry in ms (default: exponential backoff `min(30000, 2^attempt * 1000)` plus up to 250 ms jitter).
 - `onSuccess(data)`, `onError(error)`, `onMutate(patch)`, `onRefresh()`, `onInvalidate()`, `onRetry(attempt, error)`: Lifecycle callbacks.
@@ -173,7 +173,7 @@ function AdvancedDashboard() {
 
 ## Core Working
 
-1. **Shared controllers**: Each internal key (`namespace:key`) maps to one controller in a module-level registry. Every component using that key subscribes to the same controller, so requests are deduplicated: a component that mounts while a fetch is in flight piggybacks on it instead of starting another. When the last subscriber unmounts, the controller is garbage collected after `gcTime`.
+1. **Shared controllers**: Each internal key (`namespace:key`) maps to one controller in a module-level registry. Every component using that key subscribes to the same controller, so requests are deduplicated: a component that mounts while a fetch is in flight piggybacks on it instead of starting another. When the last subscriber unmounts, the controller is garbage collected after `gcTime`. The registry has a soft limit of 200 entries. Capacity eviction runs after subscription effects settle and removes only controllers with no subscribers. Active controllers are protected, so more than 200 active keys are supported. Subscribing again cancels pending garbage collection.
 2. **Stale-while-revalidate**: On mount, the hook fetches only if the data is stale (`updatedAt` older than `staleTime`). Existing data stays visible during a background fetch (`status: "refreshing"`).
 3. **Cancellation**: Every fetch gets a generation number and an `AbortController`. A newer fetch, `set()`, `reset()`, or `invalidate()` bumps the generation and aborts the old request, and results from older generations are ignored.
 4. **Retries**: Failed fetches are retried with `retryDelay` backoff until the `retry` budget is used up. The budget applies to each fetch separately: after a fetch has used up its retries and failed, the next `refresh()`, `invalidate()`, or automatic fetch gets the full budget again.
