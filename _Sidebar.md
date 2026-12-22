@@ -59,7 +59,7 @@
 
 ## Links
 
-- [Author Profile](https://www.linkedin.com/in/pandeysaurav/)
+- [Author Profile](https://www.linkedin.com/in/sauravtbpandey/)
 - [GitHub Repo](https://github.com/Saurav-TB-Pandey/react-hook-lab)
 - [NPM Package](https://www.npmjs.com/package/react-hook-lab)
 - [Blogger](https://sauravtbpandey.blogspot.com)
